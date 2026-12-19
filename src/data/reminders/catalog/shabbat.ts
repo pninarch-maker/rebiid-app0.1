@@ -5,8 +5,8 @@ export const shabbatReminderRules = [
   createRule({
     id: 'shabbat_times_tomorrow',
     category: 'shabbat',
-    title: 'מחר שבת',
-    message: 'מחר שבת — זמני הדלקה וצאת השבת מחכים לך כאן.',
+    title: 'שבת מתקרבת',
+    message: 'שבת מתקרבת — זמני הדלקה וצאת השבת מחכים לך כאן.',
     triggerType: 'weekday',
     weekday: 4,
     weekdayHour: 19,
