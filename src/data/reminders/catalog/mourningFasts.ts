@@ -14,11 +14,11 @@ export const mourningSeasonReminderRules = [
   createRule({
     id: 'seventeenth_tammuz_begins',
     category: 'fast',
-    title: 'תחילת הצום',
-    message: 'הערב מתחיל צום י״ז בתמוז.',
+    title: 'היום צום',
+    message: 'היום צום י״ז בתמוז — צום קל, מסתיים בצאת הכוכבים.',
     triggerType: 'holiday',
     holidayKeywords: ['Tzom Tammuz', 'Seventeenth of Tammuz'],
-    defaultNotificationHour: 18,
+    defaultNotificationHour: 6,
   }),
   createRule({
     id: 'seventeenth_tammuz_ends',
@@ -242,11 +242,11 @@ export const mourningSeasonReminderRules = [
   createRule({
     id: 'tzom_gedalia_begins',
     category: 'fast',
-    title: 'תחילת צום גדליה',
-    message: 'הערב מתחיל צום גדליה.',
+    title: 'היום צום',
+    message: 'היום צום גדליה — צום קל, מסתיים בצאת הכוכבים.',
     triggerType: 'holiday',
     holidayKeywords: ['Tzom Gedaliah', 'Tzom Gedalyah'],
-    defaultNotificationHour: 18,
+    defaultNotificationHour: 6,
   }),
   createRule({
     id: 'tzom_gedalia_ends',
@@ -269,11 +269,11 @@ export const mourningSeasonReminderRules = [
   createRule({
     id: 'asara_betevet_begins',
     category: 'fast',
-    title: 'תחילת הצום',
-    message: 'הערב מתחיל צום עשרה בטבת.',
+    title: 'היום צום',
+    message: 'היום צום עשרה בטבת — צום קל, מסתיים בצאת הכוכבים.',
     triggerType: 'holiday',
     holidayKeywords: ['Asara B\'Tevet', 'Tenth of Tevet'],
-    defaultNotificationHour: 18,
+    defaultNotificationHour: 6,
   }),
   createRule({
     id: 'asara_betevet_ends',

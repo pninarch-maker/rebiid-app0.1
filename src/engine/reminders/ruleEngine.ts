@@ -123,7 +123,7 @@ function ruleMatches(
       if (rule.id === 'chanukah_daily') {
         return !ctx.events.some((event) => event.isChanukah && event.chanukahDay === 1);
       }
-      if (rule.id === 'yom_kippur_fast_begins') {
+      if (rule.id === 'yom_kippur_fast_begins' || rule.id === 'tisha_bav_fast_begins') {
         return hasHolidayKeyword(ctx.tomorrowEvents, rule.holidayKeywords ?? []);
       }
       return true;

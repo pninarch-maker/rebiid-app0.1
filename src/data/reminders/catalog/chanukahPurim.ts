@@ -59,11 +59,11 @@ export const chanukahPurimReminderRules = [
   createRule({
     id: 'taanit_esther_begins',
     category: 'fast',
-    title: 'תחילת תענית אסתר',
-    message: 'הערב מתחיל צום תענית אסתר.',
+    title: 'היום צום',
+    message: 'היום תענית אסתר — צום קל, מסתיים בצאת הכוכבים.',
     triggerType: 'holiday',
     holidayKeywords: ["Ta'anit Esther", 'Fast of Esther'],
-    defaultNotificationHour: 18,
+    defaultNotificationHour: 6,
   }),
   createRule({
     id: 'taanit_esther_ends',

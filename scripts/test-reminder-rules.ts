@@ -478,4 +478,21 @@ for (const rule of BUILT_IN_REMINDER_RULES) {
   }
 }
 
+// Fast-begins wording/date: dawn fasts must never say "הערב מתחיל".
+assertRuleOnDate('Tomorrow is Asara B\'Tevet (9 Tevet 2026)', '2026-12-19', 'asara_betevet');
+assertRuleOnDate('Asara B\'Tevet day reminder', '2026-12-20', 'asara_betevet_begins');
+assertNoRuleOnDate('No Asara day reminder the day before', '2026-12-19', 'asara_betevet_begins');
+assertRuleOnDate('Tisha B\'Av begins on the evening before (2026)', '2026-07-22', 'tisha_bav_fast_begins');
+assertNoRuleOnDate('Tisha B\'Av begins is not on the fast day itself (2026)', '2026-07-23', 'tisha_bav_fast_begins');
+assertRuleOnDate('Tisha B\'Av postponed to Sunday: begins Saturday (2025)', '2025-08-02', 'tisha_bav_fast_begins');
+for (const rule of BUILT_IN_REMINDER_RULES) {
+  if (
+    ['seventeenth_tammuz_begins', 'tzom_gedalia_begins', 'asara_betevet_begins', 'taanit_esther_begins'].includes(rule.id) &&
+    rule.message.includes('הערב')
+  ) {
+    throw new Error(`${rule.id}: dawn fast must not say "הערב מתחיל"`);
+  }
+}
+console.log('✓ Fast-begins reminders use accurate dates and wording');
+
 console.log('All reminder rule checks passed.');
