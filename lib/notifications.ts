@@ -13,8 +13,12 @@ import {
   getNotificationCategoryPreferenceForReminder,
   shouldScheduleReminderNotification,
 } from '@/lib/notificationCategoryPrefs';
-import { getNotificationTriggerDate } from '@/lib/reminderTiming';
-import { isDuringShabbatOrYomTov } from '@/lib/shabbatYomTovGuard';
+import { getNotificationTriggerDate, isZmanAnchoredReminder } from '@/lib/reminderTiming';
+import {
+  describeAdvancedReminderDay,
+  getAdvancedTriggerDate,
+  isDuringShabbatOrYomTov,
+} from '@/lib/shabbatYomTovGuard';
 import { JewishEngine } from '@/src/engine/JewishEngine';
 
 import {
@@ -109,8 +113,20 @@ export async function syncLocalNotifications(): Promise<number> {
       }
 
       // Never deliver notifications during Shabbat or on Yom Tov itself.
+      // Day-level reminders are advanced to before candle lighting; time-bound ones
+      // (candle lighting, sunset, havdalah, Omer count) are simply not sent.
+      let finalTrigger = triggerDate;
+      let wasAdvanced = false;
       if (isDuringShabbatOrYomTov(triggerDate)) {
-        continue;
+        if (isZmanAnchoredReminder(reminder.ruleId) || reminder.ruleId?.startsWith('omer_')) {
+          continue;
+        }
+        const advanced = getAdvancedTriggerDate(triggerDate, now);
+        if (!advanced) {
+          continue;
+        }
+        finalTrigger = advanced;
+        wasAdvanced = true;
       }
 
       const categoryPreference = getNotificationCategoryPreferenceForReminder(
@@ -122,7 +138,9 @@ export async function syncLocalNotifications(): Promise<number> {
         currentAppSettings,
         categoryPreference,
         reminder.title,
-        reminder.message,
+        wasAdvanced
+          ? `${describeAdvancedReminderDay(reminder.dateObj, reminder.hebrewDate)}${reminder.message}`
+          : reminder.message,
         { reminderId: reminder.id },
       );
 
@@ -131,7 +149,7 @@ export async function syncLocalNotifications(): Promise<number> {
         content,
         trigger: {
           type: SchedulableTriggerInputTypes.DATE,
-          date: triggerDate,
+          date: finalTrigger,
           ...(Platform.OS === 'android'
             ? {
                 channelId: resolveCategoryAndroidChannelId(

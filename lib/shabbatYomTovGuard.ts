@@ -71,3 +71,61 @@ export function isDuringShabbatOrYomTov(instant: Date): boolean {
 
   return false;
 }
+
+const ADVANCE_BUFFER_MS = 60 * 60 * 1000;
+const MAX_ADVANCE_DAYS = 10;
+
+/**
+ * For a notification that would fall inside Shabbat / Yom Tov: the closest earlier moment
+ * (same clock time on the previous day(s), capped one hour before candle lighting) that is
+ * outside the sacred period. Returns null if that moment is already in the past.
+ * Returns the original date untouched when it is not inside Shabbat / Yom Tov.
+ */
+export function getAdvancedTriggerDate(trigger: Date, now: number = Date.now()): Date | null {
+  if (!isDuringShabbatOrYomTov(trigger)) {
+    return trigger;
+  }
+
+  let candidate = new Date(trigger.getTime());
+  // Trigger on the eve itself, after candle lighting: stay on the same day.
+  const triggerDay = dateOnly(trigger);
+  if (!isShabbatOrYomTovDay(triggerDay)) {
+    const { zmanim } = getJewishDay(triggerDay);
+    const start = atTime(triggerDay, zmanim.candleLighting ?? zmanim.sunset, 16);
+    candidate = new Date(start.getTime() - ADVANCE_BUFFER_MS);
+    return candidate.getTime() > now ? candidate : null;
+  }
+  for (let i = 0; i < MAX_ADVANCE_DAYS && isDuringShabbatOrYomTov(candidate); i += 1) {
+    candidate = new Date(
+      candidate.getFullYear(),
+      candidate.getMonth(),
+      candidate.getDate() - 1,
+      candidate.getHours(),
+      candidate.getMinutes(),
+    );
+  }
+
+  if (isDuringShabbatOrYomTov(candidate)) {
+    return null;
+  }
+
+  // If the day after the candidate is sacred, keep a buffer before candle lighting.
+  const candidateDay = dateOnly(candidate);
+  if (isShabbatOrYomTovDay(addDays(candidateDay, 1))) {
+    const { zmanim } = getJewishDay(candidateDay);
+    const start = atTime(candidateDay, zmanim.candleLighting ?? zmanim.sunset, 16);
+    const latest = start.getTime() - ADVANCE_BUFFER_MS;
+    if (candidate.getTime() > latest) {
+      candidate = new Date(latest);
+    }
+  }
+
+  return candidate.getTime() > now ? candidate : null;
+}
+
+const WEEKDAYS_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+
+/** Prefix that keeps an advanced reminder's wording ("מחר", "היום") true. */
+export function describeAdvancedReminderDay(date: Date, hebrewDate: string): string {
+  return `תזכורת מוקדמת ל${date.getDay() === 6 ? '' : 'יום '}${WEEKDAYS_HE[date.getDay()]} ${hebrewDate}: `;
+}

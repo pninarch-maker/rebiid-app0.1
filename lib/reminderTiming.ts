@@ -179,3 +179,8 @@ export function toUpcomingReminder(
 ): UpcomingReminder {
   return { ...reminder, dateObj };
 }
+
+/** True for reminders tied to a specific time of day (candle lighting, sunset, nightfall). */
+export function isZmanAnchoredReminder(ruleId?: string): boolean {
+  return findBuiltInRule(ruleId)?.zmanAnchor !== undefined;
+}
