@@ -14,6 +14,7 @@ import {
   shouldScheduleReminderNotification,
 } from '@/lib/notificationCategoryPrefs';
 import { getNotificationTriggerDate } from '@/lib/reminderTiming';
+import { isDuringShabbatOrYomTov } from '@/lib/shabbatYomTovGuard';
 import { JewishEngine } from '@/src/engine/JewishEngine';
 
 import {
@@ -104,6 +105,11 @@ export async function syncLocalNotifications(): Promise<number> {
       const triggerDate = getNotificationTriggerDate(reminder, currentAppSettings);
 
       if (!triggerDate || triggerDate.getTime() <= now) {
+        continue;
+      }
+
+      // Never deliver notifications during Shabbat or on Yom Tov itself.
+      if (isDuringShabbatOrYomTov(triggerDate)) {
         continue;
       }
 

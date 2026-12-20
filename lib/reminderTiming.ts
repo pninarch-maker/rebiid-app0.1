@@ -66,6 +66,12 @@ export function getReminderNotificationOffsetMinutes(
     return ruleOffset;
   }
 
+  // Nightfall-anchored reminders (havdalah, end of fast) must never fire BEFORE nightfall:
+  // an "advance" offset would deliver them while Shabbat / the fast is still on.
+  if (findBuiltInRule(reminder.ruleId)?.zmanAnchor === 'nightfall') {
+    return 0;
+  }
+
   return categoryAdvance;
 }
 
