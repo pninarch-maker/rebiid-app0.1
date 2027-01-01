@@ -3,8 +3,12 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 /** REBIID Design System v1.0 — light palette (default). Leaf primitive — no theme imports. */
 export const ColorsLight = {
   primary: '#3657D6',
+  /** Solid fill behind white label text (buttons, switch track). */
+  primaryFill: '#3657D6',
   secondary: '#5B7FFF',
   accent: '#E8B64A',
+  /** Gold is for fills only; use this dark amber whenever the accent is text (>= 4.5:1). */
+  accentText: '#8A5A00',
   success: '#22C55E',
   warning: '#F59E0B',
   error: '#EF4444',
@@ -13,13 +17,15 @@ export const ColorsLight = {
   card: '#FFFFFF',
   cardBorder: '#E6EAF2',
   text: '#111827',
-  textSecondary: '#6B7280',
-  textMuted: '#9CA3AF',
+  textSecondary: '#4B5563',
+  textMuted: '#6B7280',
   divider: '#E6EAF2',
-  tabIconDefault: '#9CA3AF',
+  /** Input borders, switch off-track, radio rings: >= 3:1 against card and background. */
+  controlBorder: '#7B8494',
+  tabIconDefault: '#6B7280',
   tabIconSelected: '#3657D6',
   floatingButton: '#E8B64A',
-  floatingButtonIcon: '#FFFFFF',
+  floatingButtonIcon: '#1F2937',
   overlay: 'rgba(17, 24, 39, 0.45)',
   glassSurface: 'rgba(255, 255, 255, 0.94)',
   shadow: '#3657D6',
@@ -27,9 +33,13 @@ export const ColorsLight = {
 
 /** REBIID Design System v1.0 — dark palette (dedicated, not inverted). */
 export const ColorsDark = {
-  primary: '#5B7FFF',
+  /** Light enough to be used as text/icon colour on the dark card (>= 4.5:1). */
+  primary: '#8FA8FF',
+  /** Darker fill so white label text is >= 4.5:1 and the fill is >= 3:1 on the card. */
+  primaryFill: '#4A6AE6',
   secondary: '#7B9BFF',
   accent: '#D4A84A',
+  accentText: '#D4A84A',
   success: '#22C55E',
   warning: '#F59E0B',
   error: '#EF4444',
@@ -41,10 +51,11 @@ export const ColorsDark = {
   textSecondary: '#CBD5E1',
   textMuted: '#94A3B8',
   divider: '#334155',
+  controlBorder: '#7C8AA0',
   tabIconDefault: '#94A3B8',
-  tabIconSelected: '#5B7FFF',
+  tabIconSelected: '#8FA8FF',
   floatingButton: '#D4A84A',
-  floatingButtonIcon: '#FFFFFF',
+  floatingButtonIcon: '#1F2937',
   overlay: 'rgba(15, 23, 42, 0.72)',
   glassSurface: 'rgba(30, 41, 59, 0.94)',
   shadow: '#5B7FFF',
@@ -105,7 +116,7 @@ export const TypographyTokens = {
   reminderTitle: 16,
   body: 16,
   bodySmall: 14,
-  caption: 13,
+  caption: 14,
   micro: 12,
   tabLabel: 12,
 } as const;

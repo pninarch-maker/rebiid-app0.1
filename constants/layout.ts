@@ -95,7 +95,7 @@ export const Typography = {
   reminderTitle: 16,
   body: 16,
   bodySmall: 14,
-  caption: 13,
+  caption: 14,
   micro: 12,
 } as const;
 

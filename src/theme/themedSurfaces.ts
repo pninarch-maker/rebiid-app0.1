@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { type ViewStyle } from 'react-native';
 
 import { createElevation } from '@/constants/tokens';
 import { Layout, Typography, buttonText, hebrewText, rtlCardText, rtlContentBlock, rtlSubtitle, rtlTitle } from '@/constants/layout';
@@ -6,6 +6,8 @@ import type { AppTheme } from '@/src/components/theme/AppThemeProvider';
 
 /** White label on primary buttons — same in light and dark. */
 export const ON_PRIMARY = '#FFFFFF';
+
+const SWITCH_THUMB = '#FFFFFF';
 
 export interface ThemedSurfaces {
   screenSafeArea: ViewStyle;
@@ -20,6 +22,8 @@ export interface ThemedSurfaces {
   pressedRow: string;
   selectedChipBg: string;
   warningText: string;
+  /** Inline form error text (>= 4.5:1 on card). */
+  errorText: string;
   tabActiveBg: string;
 }
 
@@ -54,7 +58,7 @@ export function getThemedSurfaces(theme: AppTheme): ThemedSurfaces {
       ...createElevation(colors.shadow),
     },
     primaryButton: {
-      backgroundColor: colors.primary,
+      backgroundColor: colors.primaryFill,
       borderRadius: Layout.buttonRadius,
       paddingVertical: 14,
       paddingHorizontal: 24,
@@ -62,13 +66,16 @@ export function getThemedSurfaces(theme: AppTheme): ThemedSurfaces {
       minHeight: Layout.minTouchTarget,
       justifyContent: 'center',
     },
-    switchTrack: { false: colors.divider, true: colors.secondary },
-    switchThumb: (enabled: boolean) => (enabled ? colors.primary : colors.card),
+    // One hue family: solid primary fill when on, neutral control border grey when off
+    // (both >= 3:1 against the surface); the thumb is always white.
+    switchTrack: { false: colors.controlBorder, true: colors.primaryFill },
+    switchThumb: (_enabled: boolean) => SWITCH_THUMB,
     calendarTodayBg: isDark ? 'rgba(91, 127, 255, 0.22)' : '#EEF2FF',
     calendarShabbatBg: isDark ? 'rgba(148, 163, 184, 0.14)' : '#F3F4F6',
     calendarShabbatText: isDark ? colors.textSecondary : '#4B5563',
     pressedRow: isDark ? 'rgba(148, 163, 184, 0.16)' : '#F1F5F9',
     selectedChipBg: isDark ? 'rgba(91, 127, 255, 0.2)' : '#EEF2FF',
+    errorText: isDark ? '#FCA5A5' : '#B91C1C',
     warningText: isDark ? colors.warning : '#B45309',
     tabActiveBg: isDark ? 'rgba(91, 127, 255, 0.16)' : 'rgba(54, 87, 214, 0.1)',
   };

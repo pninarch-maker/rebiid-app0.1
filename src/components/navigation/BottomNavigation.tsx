@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 
@@ -24,18 +24,20 @@ const TAB_ICONS: Record<string, TabIconName> = {
 export function BottomNavigation({ state, descriptors, navigation }: BottomTabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const androidNavInset = Platform.OS === 'android' ? insets.bottom : 0;
-  const height = theme.layout.tabBarHeight + androidNavInset;
+  // Bottom inset (Android nav bar / iOS home indicator) is added on every platform.
+  const bottomInset = insets.bottom;
 
   const routesByName = Object.fromEntries(state.routes.map((route) => [route.name, route]));
 
   return (
     <View
+      accessibilityRole="tablist"
       style={[
         styles.bar,
         {
-          height,
-          paddingBottom: 16 + androidNavInset,
+          // minHeight (not height) so larger system font sizes can grow the bar.
+          minHeight: theme.layout.tabBarHeight + bottomInset,
+          paddingBottom: 16 + bottomInset,
           backgroundColor: theme.colors.background,
           borderTopColor: theme.colors.divider,
         },
@@ -81,9 +83,19 @@ export function BottomNavigation({ state, descriptors, navigation }: BottomTabBa
                 styles.iconWrap,
                 focused && { backgroundColor: theme.surfaces.tabActiveBg },
               ]}>
-              <MaterialCommunityIcons name={iconName} size={24} color={color} />
+              <MaterialCommunityIcons
+                name={iconName}
+                size={24}
+                color={color}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              />
             </View>
-            <RtlCenteredText style={[styles.label, { color }]}>{label}</RtlCenteredText>
+            <RtlCenteredText
+              maxFontSizeMultiplier={1.3}
+              style={[styles.label, { color }]}>
+              {label}
+            </RtlCenteredText>
           </Pressable>
         );
       })}
@@ -112,7 +124,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '500',
   },
 });

@@ -145,7 +145,7 @@ export function createCenteredModalStyles(theme: AppTheme, surfaces: ThemedSurfa
       flex: 1,
       flexShrink: 1,
       minWidth: 0,
-      fontSize: 13,
+      fontSize: 14,
       color: colors.textSecondary,
       textAlign: 'right',
       writingDirection: 'rtl',
@@ -154,7 +154,7 @@ export function createCenteredModalStyles(theme: AppTheme, surfaces: ThemedSurfa
     },
     detailValue: {
       flexShrink: 0,
-      fontSize: 13,
+      fontSize: 14,
       color: colors.text,
       textAlign: 'left',
       writingDirection: 'rtl',

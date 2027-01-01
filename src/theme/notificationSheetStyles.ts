@@ -108,7 +108,7 @@ export function createNotificationCategorySheetStyles(theme: AppTheme, surfaces:
       height: 22,
       borderRadius: 11,
       borderWidth: 2,
-      borderColor: colors.divider,
+      borderColor: colors.controlBorder,
       alignItems: 'center',
       justifyContent: 'center',
     },

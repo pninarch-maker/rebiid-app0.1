@@ -24,7 +24,7 @@ export function createHebrewDatePickerStyles(theme: AppTheme, surfaces: ThemedSu
     },
     fieldButton: {
       borderWidth: 1,
-      borderColor: colors.divider,
+      borderColor: colors.controlBorder,
       borderRadius: 10,
       paddingHorizontal: 12,
       paddingVertical: 12,
@@ -114,7 +114,7 @@ export function createHebrewDatePickerStyles(theme: AppTheme, surfaces: ThemedSu
       minHeight: 28,
     },
     weekdayLabel: {
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: '600',
       color: colors.textSecondary,
       textAlign: 'center',
