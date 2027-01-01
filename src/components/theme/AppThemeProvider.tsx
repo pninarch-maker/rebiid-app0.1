@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 
 import {
   ColorTokens,
@@ -56,10 +56,28 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     normalizeAppearancePreference(currentAppSettings.appearancePreference),
   );
 
+  // Hold the first paint until the saved preference is known: avoids a flash of the wrong
+  // theme and, on web, a hydration mismatch with the (light) static export that left
+  // inline styles such as the tab bar background stuck on the light palette.
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
-    void getAppSettings().then((settings) => {
-      setAppearancePreferenceState(normalizeAppearancePreference(settings.appearancePreference));
-    });
+    let cancelled = false;
+    void getAppSettings()
+      .then((settings) => {
+        if (!cancelled) {
+          setAppearancePreferenceState(normalizeAppearancePreference(settings.appearancePreference));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) {
+          setReady(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const mode = resolveThemeMode(appearancePreference, systemScheme);
@@ -103,6 +121,10 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     }),
     [appearancePreference, setAppearancePreference, theme],
   );
+
+  if (!ready) {
+    return <View style={{ flex: 1, backgroundColor: theme.colors.background }} />;
+  }
 
   return <AppThemeContext.Provider value={value}>{children}</AppThemeContext.Provider>;
 }

@@ -2,6 +2,7 @@ import { HDate } from '@hebcal/core';
 import { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { formatHebrewMonthTitle } from '@/src/engine/calendar/formatters';
 import {
   getVisualWeekdayHeadersLeftToRight,
@@ -105,6 +106,7 @@ export function HebrewDatePicker({ value, onChange }: HebrewDatePickerProps) {
   const [visible, setVisible] = useState(false);
   const [monthAnchor, setMonthAnchor] = useState(() => new Date());
   const [draft, setDraft] = useState<HebrewDateValue>(value);
+  const reduceMotion = useReduceMotion();
 
   const monthMeta = useMemo(() => {
     const hdate = new HDate(monthAnchor);
@@ -136,16 +138,20 @@ export function HebrewDatePicker({ value, onChange }: HebrewDatePickerProps) {
       <RtlText style={styles.fieldLabel}>{HebrewDatePickerCopy.fieldLabel}</RtlText>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={displayValue}
+        accessibilityLabel={`${HebrewDatePickerCopy.fieldLabel}: ${displayValue}`}
         onPress={openPicker}
         style={({ pressed }) => [styles.fieldButton, pressed && styles.fieldButtonPressed]}>
         <RtlText style={styles.fieldValue}>{displayValue}</RtlText>
       </Pressable>
 
-      <Modal visible={visible} transparent animationType="fade" onRequestClose={closePicker}>
+      <Modal
+        visible={visible}
+        transparent
+        animationType={reduceMotion ? 'none' : 'fade'}
+        onRequestClose={closePicker}>
         <View style={styles.overlay}>
-          <View style={styles.sheet}>
-            <RtlText variant="heading" style={styles.monthTitle}>
+          <View style={styles.sheet} accessibilityViewIsModal>
+            <RtlText variant="heading" accessibilityRole="header" style={styles.monthTitle}>
               {monthMeta.title}
             </RtlText>
 

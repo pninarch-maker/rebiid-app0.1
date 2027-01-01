@@ -3,8 +3,9 @@ import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/layout';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { CITY_OPTIONS } from '@/lib/cities';
-import { SettingsCopy } from '@/lib/rebiidCopy';
+import { ButtonCopy, SettingsCopy } from '@/lib/rebiidCopy';
 import { LtrValueText, RtlText } from '@/src/components/rtl';
 import { createCityPickerSheetStyles } from '@/src/theme/cityPickerStyles';
 import { useTheme, useThemeStyles } from '@/src/theme/useTheme';
@@ -26,6 +27,7 @@ export function CityPickerSheet({
   const theme = useTheme();
   const styles = useThemeStyles(createCityPickerSheetStyles);
   const [query, setQuery] = useState('');
+  const reduceMotion = useReduceMotion();
 
   const filteredCities = useMemo(() => {
     const normalized = query.trim();
@@ -47,12 +49,23 @@ export function CityPickerSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'none' : 'slide'}
+      onRequestClose={handleClose}>
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={handleClose} accessibilityLabel={SettingsCopy.cityPickerClose} />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing.lg) }]}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={handleClose}
+          accessibilityRole="button"
+          accessibilityLabel={ButtonCopy.close}
+        />
+        <View
+          accessibilityViewIsModal
+          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing.lg) }]}>
           <View style={styles.handle} />
-          <RtlText variant="heading" style={styles.title}>
+          <RtlText variant="heading" accessibilityRole="header" style={styles.title}>
             {SettingsCopy.cityPickerTitle}
           </RtlText>
 
@@ -63,7 +76,7 @@ export function CityPickerSheet({
             placeholder={SettingsCopy.cityPickerSearchPlaceholder}
             placeholderTextColor={theme.colors.textMuted}
             textAlign="right"
-            accessibilityLabel={SettingsCopy.cityPickerSearchPlaceholder}
+            accessibilityLabel={SettingsCopy.cityPickerSearchLabel}
           />
 
           <ScrollView showsVerticalScrollIndicator={false} style={styles.list}>
@@ -76,15 +89,21 @@ export function CityPickerSheet({
                 return (
                   <Pressable
                     key={city.name}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    accessibilityLabel={city.name}
                     onPress={() => handleSelect(city.name)}
                     style={[
                       styles.optionRow,
                       index < filteredCities.length - 1 && styles.optionRowBorder,
                     ]}>
                     {selected ? (
-                      <LtrValueText style={styles.checkmark}>✓</LtrValueText>
+                      <LtrValueText
+                        accessibilityElementsHidden
+                        importantForAccessibility="no"
+                        style={styles.checkmark}>
+                        ✓
+                      </LtrValueText>
                     ) : (
                       <View style={{ width: 24 }} />
                     )}

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { rtlContent } from '@/constants/layout';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { HomeCopy } from '@/lib/rebiidCopy';
+import { formatAppearanceSentence } from '@/lib/rebiidCopy';
 import {
   formatHomeReminderCountdown,
   formatReminderAppearanceDay,
@@ -19,18 +19,17 @@ export function ReminderCard({ reminder, onPress }: ReminderCardProps) {
   const theme = useAppTheme();
 
   if (!reminder) {
-    return (
-      <RtlBlock style={rtlContent}>
-        <RtlText style={[styles.empty, { color: theme.colors.textSecondary }]}>
-          {HomeCopy.quietMessage}
-        </RtlText>
-      </RtlBlock>
-    );
+    // The quiet-day message is shown once, by TodayStatus.
+    return null;
   }
+
+  const appearance = formatAppearanceSentence(formatReminderAppearanceDay(reminder));
+  const countdown = formatHomeReminderCountdown(reminder);
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={`${reminder.title}. ${appearance}. ${countdown}`}
       onPress={() => onPress?.(reminder)}
       style={({ pressed }) => [styles.pressable, pressed && { opacity: theme.motion.pressOpacity }]}>
       <RtlBlock style={rtlContent}>
@@ -38,10 +37,10 @@ export function ReminderCard({ reminder, onPress }: ReminderCardProps) {
           {reminder.title}
         </RtlText>
         <RtlText style={[styles.meta, { color: theme.colors.textSecondary }]}>
-          {HomeCopy.appearancePrefix} {formatReminderAppearanceDay(reminder)}
+          {appearance}
         </RtlText>
-        <RtlText style={[styles.countdown, { color: theme.colors.accent }]}>
-          {formatHomeReminderCountdown(reminder)}
+        <RtlText style={[styles.countdown, { color: theme.colors.accentText }]}>
+          {countdown}
         </RtlText>
       </RtlBlock>
     </Pressable>
@@ -60,16 +59,12 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   meta: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     marginBottom: 6,
   },
   countdown: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-  },
-  empty: {
-    fontSize: 15,
-    lineHeight: 22,
   },
 });

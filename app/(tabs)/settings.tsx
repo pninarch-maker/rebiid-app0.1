@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LtrValueText, RtlText } from '@/src/components/rtl';
+import { normalizeTimeInput } from '@/lib/timeInput';
 
 import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useAppearancePreference } from '@/hooks/useAppearancePreference';
@@ -31,6 +32,7 @@ import {
   SettingsCopy,
   SuccessCopy,
   REBIID,
+  FormCopy,
   AccessibilityCopy,
 } from '@/lib/rebiidCopy';
 import {
@@ -109,6 +111,62 @@ const OFFSET_OPTIONS: { key: OffsetPresetKey; label: string; allowDefault?: bool
 
 const DEFAULT_OFFSET_OPTIONS = OFFSET_OPTIONS.filter((option) => !option.allowDefault);
 
+function confirmDestructive(title: string, message: string, onConfirm: () => void) {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined' && window.confirm(`${title}\n${message}`)) {
+      onConfirm();
+    }
+    return;
+  }
+
+  Alert.alert(title, message, [
+    { text: ButtonCopy.cancel, style: 'cancel' },
+    { text: ButtonCopy.delete, style: 'destructive', onPress: onConfirm },
+  ]);
+}
+
+/** Label without leading decorative emoji (screen readers should not read them). */
+function plainLabel(label: string): string {
+  return label.replace(/^[^\u0590-\u05FF\w]+/u, '').trim();
+}
+
+function RadioRow({
+  label,
+  selected,
+  onPress,
+  isLast = false,
+  styles,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  isLast?: boolean;
+  styles: SettingsScreenStyles;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={plainLabel(label)}
+      style={[styles.optionRow, !isLast && styles.optionRowBorder]}
+      onPress={onPress}>
+      {selected ? (
+        <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          style={styles.checkmark}>
+          ✓
+        </Text>
+      ) : (
+        <View style={styles.checkmarkSpacer} />
+      )}
+      <RtlText inRow style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
+        {label}
+      </RtlText>
+    </Pressable>
+  );
+}
+
 function OffsetPicker({
   value,
   customValue,
@@ -128,29 +186,22 @@ function OffsetPicker({
   const options = allowDefault ? OFFSET_OPTIONS : DEFAULT_OFFSET_OPTIONS;
 
   return (
-    <View style={styles.nestedBlock}>
-      {options.map((option, index) => {
-        const selected = preset === option.key;
-
-        return (
-          <Pressable
-            key={option.key}
-            style={[
-              styles.optionRow,
-              index < options.length - 1 && styles.optionRowBorder,
-            ]}
-            onPress={() => onChange(presetKeyToMinutes(option.key, customValue), customValue)}>
-            {selected ? <Text style={styles.checkmark}>✓</Text> : <View style={styles.checkmarkSpacer} />}
-            <RtlText inRow style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
-              {option.label}
-            </RtlText>
-          </Pressable>
-        );
-      })}
+    <View style={styles.nestedBlock} accessibilityRole="radiogroup">
+      {options.map((option, index) => (
+        <RadioRow
+          key={option.key}
+          label={option.label}
+          selected={preset === option.key}
+          isLast={index === options.length - 1 && preset !== 'custom'}
+          styles={styles}
+          onPress={() => onChange(presetKeyToMinutes(option.key, customValue), customValue)}
+        />
+      ))}
       {preset === 'custom' ? (
         <View style={styles.customInputBlock}>
           <RtlText style={styles.inputLabel}>{customLabel}</RtlText>
           <TextInput
+            accessibilityLabel={customLabel}
             style={styles.input}
             keyboardType="number-pad"
             value={customValue}
@@ -195,6 +246,8 @@ export default function SettingsScreen() {
   const [minhagForm, setMinhagForm] = useState(() => emptyFormForCategory('minhag_segulah'));
   const [minhagCustomOffset, setMinhagCustomOffset] = useState('30');
   const [testingNotification, setTestingNotification] = useState(false);
+  const [reminderTimeError, setReminderTimeError] = useState(false);
+  const [minhagTimeError, setMinhagTimeError] = useState(false);
 
   const candlePreset = useMemo(() => {
     if (!settings) return 'custom';
@@ -446,9 +499,16 @@ export default function SettingsScreen() {
       return;
     }
 
+    const time = normalizeTimeInput(reminderForm.time);
+    if (!time) {
+      setReminderTimeError(true);
+      return;
+    }
+
     const reminder: CustomReminder = {
       id: createCustomReminderId(),
       ...reminderForm,
+      time,
       title: reminderForm.title.trim(),
       message: reminderForm.message.trim(),
       category: 'personal',
@@ -477,9 +537,16 @@ export default function SettingsScreen() {
       return;
     }
 
+    const time = normalizeTimeInput(minhagForm.time);
+    if (!time) {
+      setMinhagTimeError(true);
+      return;
+    }
+
     const reminder: CustomReminder = {
       id: createCustomReminderId(),
       ...minhagForm,
+      time,
       title: minhagForm.title.trim(),
       message: minhagForm.message.trim(),
       category: 'minhag_segulah',
@@ -535,6 +602,17 @@ export default function SettingsScreen() {
     [settings],
   );
 
+  const confirmDeleteReminder = useCallback(
+    (reminder: CustomReminder) => {
+      confirmDestructive(
+        FormCopy.deleteConfirmTitle,
+        FormCopy.deleteConfirmMessage(reminder.title),
+        () => void handleDeleteCustomReminder(reminder.id),
+      );
+    },
+    [handleDeleteCustomReminder],
+  );
+
   const handleToggleCustomReminder = useCallback(
     async (id: string, enabled: boolean) => {
       if (!settings) {
@@ -576,71 +654,56 @@ export default function SettingsScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingHorizontal: horizontalPadding }]}
         showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <RtlText variant="heading" style={styles.title}>{SettingsCopy.title}</RtlText>
+          <RtlText variant="heading" accessibilityRole="header" style={styles.title}>
+            {SettingsCopy.title}
+          </RtlText>
           {syncing ? <ActivityIndicator color={theme.colors.primary} /> : null}
         </View>
 
         <RtlText style={styles.intro}>{SettingsCopy.intro}</RtlText>
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.addressTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.addressTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.addressHelper}</RtlText>
-        <View style={styles.card}>
-          {ADDRESS_GENDER_OPTIONS.map((option, index) => {
-            const selected = settings.addressGender === option.key;
-
-            return (
-              <Pressable
-                key={option.key}
-                style={[
-                  styles.optionRow,
-                  index < ADDRESS_GENDER_OPTIONS.length - 1 && styles.optionRowBorder,
-                ]}
-                onPress={() => handleAddressGender(option.key)}>
-                {selected ? <Text style={styles.checkmark}>✓</Text> : <View style={styles.checkmarkSpacer} />}
-                <RtlText inRow style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
-                  {option.label}
-                </RtlText>
-              </Pressable>
-            );
-          })}
+        <View style={styles.card} accessibilityRole="radiogroup">
+          {ADDRESS_GENDER_OPTIONS.map((option, index) => (
+            <RadioRow
+              key={option.key}
+              label={option.label}
+              selected={settings.addressGender === option.key}
+              isLast={index === ADDRESS_GENDER_OPTIONS.length - 1}
+              styles={styles}
+              onPress={() => handleAddressGender(option.key)}
+            />
+          ))}
         </View>
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.cityTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.cityTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.cityHelper}</RtlText>
         <CityPickerField
           selectedCity={settings.city}
           onSelect={(cityName) => void handleSelectCity(cityName)}
         />
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.candleTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.candleTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.candleHelper}</RtlText>
-        <View style={styles.card}>
-          {[...CANDLE_LIGHTING_PRESETS.map(String), 'custom'].map((preset, index, arr) => {
-            const selected = candlePreset === preset;
-            const label =
-              preset === 'custom'
-                ? 'מותאם אישי'
-                : `${preset} דקות לפני שקיעה`;
-
-            return (
-              <Pressable
-                key={preset}
-                style={[
-                  styles.optionRow,
-                  index < arr.length - 1 && styles.optionRowBorder,
-                ]}
-                onPress={() => handleCandlePreset(preset)}>
-                {selected ? <Text style={styles.checkmark}>✓</Text> : <View style={styles.checkmarkSpacer} />}
-                <RtlText inRow style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
-                  {label}
-                </RtlText>
-              </Pressable>
-            );
-          })}
+        <View style={styles.card} accessibilityRole="radiogroup">
+          {[...CANDLE_LIGHTING_PRESETS.map(String), 'custom'].map((preset, index, arr) => (
+            <RadioRow
+              key={preset}
+              label={
+                preset === 'custom' ? 'מותאם אישית' : `${preset} דקות לפני שקיעה`
+              }
+              selected={candlePreset === preset}
+              isLast={index === arr.length - 1 && candlePreset !== 'custom'}
+              styles={styles}
+              onPress={() => handleCandlePreset(preset)}
+            />
+          ))}
           {candlePreset === 'custom' ? (
             <View style={styles.customInputBlock}>
               <RtlText style={styles.inputLabel}>כמה דקות לפני שקיעה?</RtlText>
               <TextInput
+                accessibilityLabel="כמה דקות לפני שקיעה?"
                 style={styles.input}
                 keyboardType="number-pad"
                 value={customCandleMinutes}
@@ -651,48 +714,32 @@ export default function SettingsScreen() {
           ) : null}
         </View>
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.havdalahTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.havdalahTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.havdalahHelper}</RtlText>
-        <View style={styles.card}>
-          <Pressable
-            style={[styles.optionRow, styles.optionRowBorder]}
-            onPress={() => handleHavdalah('regular')}>
-            {settings.havdalahMethod === 'regular' ? (
-              <Text style={styles.checkmark}>✓</Text>
-            ) : (
-              <View style={styles.checkmarkSpacer} />
-            )}
-            <RtlText
-              style={[
-                styles.optionLabel,
-                settings.havdalahMethod === 'regular' && styles.optionLabelSelected,
-              ]}>
-              {SettingsCopy.havdalahRegular}
-            </RtlText>
-          </Pressable>
-          <Pressable style={styles.optionRow} onPress={() => handleHavdalah('rabbeinu_tam')}>
-            {settings.havdalahMethod === 'rabbeinu_tam' ? (
-              <Text style={styles.checkmark}>✓</Text>
-            ) : (
-              <View style={styles.checkmarkSpacer} />
-            )}
-            <RtlText
-              style={[
-                styles.optionLabel,
-                settings.havdalahMethod === 'rabbeinu_tam' && styles.optionLabelSelected,
-              ]}>
-              {SettingsCopy.havdalahRabbeinuTam}
-            </RtlText>
-          </Pressable>
+        <View style={styles.card} accessibilityRole="radiogroup">
+          <RadioRow
+            label={SettingsCopy.havdalahRegular}
+            selected={settings.havdalahMethod === 'regular'}
+            styles={styles}
+            onPress={() => handleHavdalah('regular')}
+          />
+          <RadioRow
+            label={SettingsCopy.havdalahRabbeinuTam}
+            selected={settings.havdalahMethod === 'rabbeinu_tam'}
+            isLast
+            styles={styles}
+            onPress={() => handleHavdalah('rabbeinu_tam')}
+          />
         </View>
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.notificationsTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.notificationsTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.notificationsHelper}</RtlText>
         <RtlText style={styles.privacyNote}>{SettingsCopy.notificationsPrivacyNote}</RtlText>
         <View style={styles.card}>
           <View style={styles.masterToggleRow}>
             <View style={styles.masterToggleSwitchWrap}>
               <Switch
+                accessibilityLabel={SettingsCopy.notificationsToggle}
                 value={settings.notificationsEnabled}
                 onValueChange={handleNotificationsToggle}
                 trackColor={theme.surfaces.switchTrack}
@@ -706,32 +753,21 @@ export default function SettingsScreen() {
         </View>
 
         <RtlText style={styles.sectionHelper}>{SettingsCopy.notificationModeHelper}</RtlText>
-        <View style={styles.card}>
+        <View style={styles.card} accessibilityRole="radiogroup">
           {NOTIFICATION_MODE_OPTIONS.map((option, index) => (
-            <Pressable
+            <RadioRow
               key={option.key}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: settings.notificationMode === option.key }}
-              style={[
-                styles.optionRow,
-                index < NOTIFICATION_MODE_OPTIONS.length - 1 && styles.optionRowBorder,
-              ]}
-              onPress={() => void handleNotificationModeChange(option.key)}>
-              {settings.notificationMode === option.key ? (
-                <Text style={styles.checkmark}>✓</Text>
-              ) : (
-                <View style={styles.checkmarkSpacer} />
-              )}
-              <RtlText
-                style={[
-                  styles.optionLabel,
-                  settings.notificationMode === option.key && styles.optionLabelSelected,
-                ]}>
-                {option.label}
-              </RtlText>
-            </Pressable>
+              label={option.label}
+              selected={settings.notificationMode === option.key}
+              isLast={false}
+              styles={styles}
+              onPress={() => void handleNotificationModeChange(option.key)}
+            />
           ))}
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ButtonCopy.testNotification}
+            accessibilityState={{ disabled: testingNotification || syncing, busy: testingNotification }}
             style={styles.testButton}
             onPress={handleTestNotification}
             disabled={testingNotification || syncing}>
@@ -749,7 +785,7 @@ export default function SettingsScreen() {
           onUpdatePreferences={handleUpdateNotificationPreferences}
         />
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.minhagSegulahTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.minhagSegulahTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.minhagSegulahHelper}</RtlText>
         {minhagCategoryEnabled ? (
           <View style={styles.card}>
@@ -758,6 +794,7 @@ export default function SettingsScreen() {
               {MINHAG_SEGULAH_TEMPLATES.map((template) => (
                 <Pressable
                   key={template.id}
+                  accessibilityRole="button"
                   style={styles.monthChip}
                   onPress={() => handleApplyMinhagTemplate(template.title, template.message)}>
                   <RtlText style={styles.monthChipText}>{template.title}</RtlText>
@@ -790,6 +827,7 @@ export default function SettingsScreen() {
                       </RtlText>
                     </View>
                     <Switch
+                      accessibilityLabel={`${FormCopy.enableReminder}: ${reminder.title}`}
                       value={reminder.enabled}
                       onValueChange={(value) => handleToggleCustomReminder(reminder.id, value)}
                       trackColor={theme.surfaces.switchTrack}
@@ -797,14 +835,20 @@ export default function SettingsScreen() {
                     />
                   </View>
                   <RtlText style={styles.rowDescription}>{reminder.message}</RtlText>
-                  <Pressable onPress={() => handleDeleteCustomReminder(reminder.id)}>
-                    <RtlText style={styles.deleteText}>מחק תזכורת</RtlText>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${FormCopy.deleteReminder}: ${reminder.title}`}
+                    style={styles.deleteButton}
+                    onPress={() => confirmDeleteReminder(reminder)}>
+                    <RtlText style={styles.deleteText}>{FormCopy.deleteReminder}</RtlText>
                   </Pressable>
                 </View>
               ))
             )}
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showMinhagForm }}
               style={styles.addButton}
               onPress={() => setShowMinhagForm((current) => !current)}>
               <RtlText style={styles.addButtonText}>
@@ -814,20 +858,26 @@ export default function SettingsScreen() {
 
             {showMinhagForm ? (
               <View style={styles.formBlock}>
-                <RtlText style={styles.inputLabel}>כותרת</RtlText>
+                <RtlText style={styles.inputLabel}>{FormCopy.titleLabel}</RtlText>
                 <TextInput
+                  accessibilityLabel={FormCopy.titleLabel}
                   style={styles.input}
                   value={minhagForm.title}
                   onChangeText={(text) => setMinhagForm((current) => ({ ...current, title: text }))}
+                  placeholder={FormCopy.titlePlaceholder}
+                  placeholderTextColor={theme.colors.textMuted}
                   textAlign="right"
                 />
-                <RtlText style={styles.inputLabel}>הודעה</RtlText>
+                <RtlText style={styles.inputLabel}>{FormCopy.messageLabel}</RtlText>
                 <TextInput
+                  accessibilityLabel={FormCopy.messageLabel}
                   style={[styles.input, styles.multilineInput]}
                   value={minhagForm.message}
                   onChangeText={(text) =>
                     setMinhagForm((current) => ({ ...current, message: text }))
                   }
+                  placeholder={FormCopy.messagePlaceholder}
+                  placeholderTextColor={theme.colors.textMuted}
                   multiline
                   textAlign="right"
                 />
@@ -844,14 +894,27 @@ export default function SettingsScreen() {
                     }))
                   }
                 />
-                <RtlText style={styles.inputLabel}>שעה (HH:MM)</RtlText>
+                <RtlText style={styles.inputLabel}>{FormCopy.timeLabel}</RtlText>
                 <TextInput
-                  style={styles.input}
+                  accessibilityLabel={FormCopy.timeLabel}
+                  accessibilityHint={minhagTimeError ? FormCopy.timeInvalid : undefined}
+                  style={[styles.input, styles.timeInput, minhagTimeError && styles.inputError]}
                   value={minhagForm.time}
-                  onChangeText={(text) => setMinhagForm((current) => ({ ...current, time: text }))}
-                  placeholder="09:00"
+                  onChangeText={(text) => {
+                    setMinhagTimeError(false);
+                    setMinhagForm((current) => ({ ...current, time: text }));
+                  }}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                  placeholder={FormCopy.timePlaceholder}
+                  placeholderTextColor={theme.colors.textMuted}
                   textAlign="right"
                 />
+                {minhagTimeError ? (
+                  <RtlText accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.errorText}>
+                    {FormCopy.timeInvalid}
+                  </RtlText>
+                ) : null}
                 <RtlText style={styles.inputLabel}>מתי להזכיר?</RtlText>
                 <OffsetPicker
                   allowDefault
@@ -867,7 +930,10 @@ export default function SettingsScreen() {
                     }));
                   }}
                 />
-                <Pressable style={styles.saveButton} onPress={handleSaveMinhagReminder}>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.saveButton}
+                  onPress={handleSaveMinhagReminder}>
                   <RtlText style={styles.saveButtonText}>{ButtonCopy.save}</RtlText>
                 </Pressable>
               </View>
@@ -879,7 +945,7 @@ export default function SettingsScreen() {
           </RtlText>
         )}
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.personalTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.personalTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.personalHelper}</RtlText>
         <View style={styles.card}>
           {personalReminders.length === 0 ? (
@@ -904,6 +970,7 @@ export default function SettingsScreen() {
                     </RtlText>
                   </View>
                   <Switch
+                    accessibilityLabel={`${FormCopy.enableReminder}: ${reminder.title}`}
                     value={reminder.enabled}
                     onValueChange={(value) => handleToggleCustomReminder(reminder.id, value)}
                     trackColor={theme.surfaces.switchTrack}
@@ -911,14 +978,20 @@ export default function SettingsScreen() {
                   />
                 </View>
                 <RtlText style={styles.rowDescription}>{reminder.message}</RtlText>
-                <Pressable onPress={() => handleDeleteCustomReminder(reminder.id)}>
-                  <RtlText style={styles.deleteText}>מחק תזכורת</RtlText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${FormCopy.deleteReminder}: ${reminder.title}`}
+                  style={styles.deleteButton}
+                  onPress={() => confirmDeleteReminder(reminder)}>
+                  <RtlText style={styles.deleteText}>{FormCopy.deleteReminder}</RtlText>
                 </Pressable>
               </View>
             ))
           )}
 
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showReminderForm }}
             style={styles.addButton}
             onPress={() => setShowReminderForm((current) => !current)}>
             <RtlText style={styles.addButtonText}>
@@ -928,20 +1001,26 @@ export default function SettingsScreen() {
 
           {showReminderForm ? (
             <View style={styles.formBlock}>
-              <RtlText style={styles.inputLabel}>כותרת</RtlText>
+              <RtlText style={styles.inputLabel}>{FormCopy.titleLabel}</RtlText>
               <TextInput
+                accessibilityLabel={FormCopy.titleLabel}
                 style={styles.input}
                 value={reminderForm.title}
                 onChangeText={(text) => setReminderForm((current) => ({ ...current, title: text }))}
+                placeholder={FormCopy.titlePlaceholder}
+                placeholderTextColor={theme.colors.textMuted}
                 textAlign="right"
               />
-              <RtlText style={styles.inputLabel}>הודעה</RtlText>
+              <RtlText style={styles.inputLabel}>{FormCopy.messageLabel}</RtlText>
               <TextInput
+                accessibilityLabel={FormCopy.messageLabel}
                 style={[styles.input, styles.multilineInput]}
                 value={reminderForm.message}
                 onChangeText={(text) =>
                   setReminderForm((current) => ({ ...current, message: text }))
                 }
+                placeholder={FormCopy.messagePlaceholder}
+                placeholderTextColor={theme.colors.textMuted}
                 multiline
                 textAlign="right"
               />
@@ -958,14 +1037,27 @@ export default function SettingsScreen() {
                   }))
                 }
               />
-              <RtlText style={styles.inputLabel}>שעה (HH:MM)</RtlText>
+              <RtlText style={styles.inputLabel}>{FormCopy.timeLabel}</RtlText>
               <TextInput
-                style={styles.input}
+                accessibilityLabel={FormCopy.timeLabel}
+                accessibilityHint={reminderTimeError ? FormCopy.timeInvalid : undefined}
+                style={[styles.input, styles.timeInput, reminderTimeError && styles.inputError]}
                 value={reminderForm.time}
-                onChangeText={(text) => setReminderForm((current) => ({ ...current, time: text }))}
-                placeholder="09:00"
+                onChangeText={(text) => {
+                  setReminderTimeError(false);
+                  setReminderForm((current) => ({ ...current, time: text }));
+                }}
+                keyboardType="numbers-and-punctuation"
+                maxLength={5}
+                placeholder={FormCopy.timePlaceholder}
+                placeholderTextColor={theme.colors.textMuted}
                 textAlign="right"
               />
+              {reminderTimeError ? (
+                <RtlText accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.errorText}>
+                  {FormCopy.timeInvalid}
+                </RtlText>
+              ) : null}
               <RtlText style={styles.inputLabel}>מתי להזכיר?</RtlText>
               <OffsetPicker
                 allowDefault
@@ -981,39 +1073,32 @@ export default function SettingsScreen() {
                   }));
                 }}
               />
-              <Pressable style={styles.saveButton} onPress={handleSaveCustomReminder}>
+              <Pressable
+                accessibilityRole="button"
+                style={styles.saveButton}
+                onPress={handleSaveCustomReminder}>
                 <RtlText style={styles.saveButtonText}>{ButtonCopy.save}</RtlText>
               </Pressable>
             </View>
           ) : null}
         </View>
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.appearanceTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.appearanceTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.appearanceHelper}</RtlText>
-        <View style={styles.card}>
-          {APPEARANCE_PREFERENCE_OPTIONS.map((option, index) => {
-            const selected = appearancePreference === option.key;
-
-            return (
-              <Pressable
-                key={option.key}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                style={[
-                  styles.optionRow,
-                  index < APPEARANCE_PREFERENCE_OPTIONS.length - 1 && styles.optionRowBorder,
-                ]}
-                onPress={() => void handleAppearancePreference(option.key)}>
-                {selected ? <Text style={styles.checkmark}>✓</Text> : <View style={styles.checkmarkSpacer} />}
-                <RtlText inRow style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
-                  {option.label}
-                </RtlText>
-              </Pressable>
-            );
-          })}
+        <View style={styles.card} accessibilityRole="radiogroup">
+          {APPEARANCE_PREFERENCE_OPTIONS.map((option, index) => (
+            <RadioRow
+              key={option.key}
+              label={option.label}
+              selected={appearancePreference === option.key}
+              isLast={index === APPEARANCE_PREFERENCE_OPTIONS.length - 1}
+              styles={styles}
+              onPress={() => void handleAppearancePreference(option.key)}
+            />
+          ))}
         </View>
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.accessibilityTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.accessibilityTitle}</RtlText>
         <View style={styles.card}>
           <RtlText style={styles.accessibilityText}>{SettingsCopy.accessibilityText}</RtlText>
           <RtlText style={styles.accessibilityEmailLabel}>{SettingsCopy.accessibilityEmailLabel}</RtlText>
@@ -1036,7 +1121,7 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.privacyTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.privacyTitle}</RtlText>
         <View style={[styles.card, styles.privacyCard]}>
           <RtlText style={styles.privacyTagline}>{SettingsCopy.privacyTagline}</RtlText>
           <RtlText style={styles.privacySummary}>{SettingsCopy.privacySummary}</RtlText>
@@ -1047,21 +1132,29 @@ export default function SettingsScreen() {
           ))}
         </View>
 
-        <RtlText style={styles.sectionTitle}>{SettingsCopy.aboutLinkTitle}</RtlText>
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.aboutLinkTitle}</RtlText>
         <RtlText style={styles.sectionHelper}>{SettingsCopy.aboutLinkHelper}</RtlText>
-        <Pressable style={styles.card} onPress={() => router.push('/about')}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`${SettingsCopy.aboutLinkTitle}. ${REBIID.tagline}`}
+          style={({ pressed }) => [styles.card, pressed && { opacity: theme.motion.pressOpacity }]}
+          onPress={() => router.push('/about')}>
+          {/* physicalLtrRow order: chevron (physical left = end), text, logo (physical right = start). */}
           <View style={styles.aboutLinkRow}>
-            <Image
-              source={require('@/assets/images/rebiid-logo.webp')}
-              style={styles.aboutLinkLogo}
-              contentFit="contain"
-              accessibilityLabel={REBIID.name}
-            />
+            <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.aboutLinkChevron}>
+              ‹
+            </Text>
             <View style={styles.aboutLinkText}>
               <RtlText style={styles.aboutLinkLabel}>{REBIID.name}</RtlText>
               <RtlText style={styles.aboutLinkSubtitle}>{REBIID.tagline}</RtlText>
             </View>
-            <RtlText style={styles.aboutLinkChevron}>‹</RtlText>
+            <Image
+              source={require('@/assets/images/rebiid-logo.webp')}
+              style={styles.aboutLinkLogo}
+              contentFit="contain"
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
           </View>
         </Pressable>
       </ScrollView>

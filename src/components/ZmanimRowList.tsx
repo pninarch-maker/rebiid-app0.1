@@ -27,6 +27,8 @@ export function ZmanimRowList({ rows, emptyText }: ZmanimRowListProps) {
       {rows.map((row, index) => (
         <View
           key={row.label}
+          accessible
+          accessibilityLabel={`${row.label}: ${row.time}`}
           style={[styles.row, index < rows.length - 1 && styles.rowBorder]}>
           <LtrValueText style={styles.time}>{row.time}</LtrValueText>
           <View style={styles.labelWrap}>

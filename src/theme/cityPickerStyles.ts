@@ -50,7 +50,7 @@ export function createCityPickerSheetStyles(theme: AppTheme, surfaces: ThemedSur
     },
     searchInput: {
       borderWidth: 1,
-      borderColor: colors.divider,
+      borderColor: colors.controlBorder,
       borderRadius: Layout.inputRadius,
       paddingHorizontal: Spacing.md,
       paddingVertical: Spacing.sm,
@@ -107,15 +107,22 @@ export function createCityPickerFieldStyles(theme: AppTheme, surfaces: ThemedSur
   const { colors } = theme;
 
   return StyleSheet.create({
+    // Standard ~56px row: vertical padding lives in the row, not the card.
     card: {
       ...surfaces.baseCard,
+      paddingVertical: 0,
     },
     row: {
       ...rtlOptionRow,
+      minHeight: 56,
+      alignItems: 'center',
     },
-    value: {
+    valueWrap: {
       flex: 1,
       minWidth: 0,
+      justifyContent: 'center',
+    },
+    value: {
       fontSize: Typography.body,
       fontWeight: '600',
       color: colors.text,

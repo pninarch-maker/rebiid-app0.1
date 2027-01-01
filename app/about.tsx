@@ -25,7 +25,7 @@ function LegalSection({
 }) {
   return (
     <View style={[styles.legalSection, isLast && styles.legalSectionLast]}>
-      <RtlText variant="heading" style={styles.legalTitle}>
+      <RtlText variant="heading" accessibilityRole="header" style={styles.legalTitle}>
         {title}
       </RtlText>
       <RtlText style={styles.legalBody}>{body}</RtlText>
@@ -51,7 +51,7 @@ export default function AboutScreen() {
             style={styles.backButton}>
             <RtlText style={styles.backButtonText}>{AboutScreenCopy.back}</RtlText>
           </Pressable>
-          <RtlText variant="heading" style={styles.screenTitle}>
+          <RtlText variant="heading" accessibilityRole="header" style={styles.screenTitle}>
             {AboutScreenCopy.title}
           </RtlText>
         </View>
@@ -61,9 +61,10 @@ export default function AboutScreen() {
             source={require('@/assets/images/rebiid-logo.webp')}
             style={styles.logo}
             contentFit="contain"
-            accessibilityLabel={REBIID.name}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
           />
-          <RtlText variant="heading" style={styles.appName}>
+          <RtlText variant="heading" accessibilityRole="header" style={styles.appName}>
             {REBIID.name}
           </RtlText>
           <RtlText style={styles.tagline}>{REBIID.tagline}</RtlText>
@@ -87,6 +88,7 @@ export default function AboutScreen() {
             value={
               <Pressable
                 accessibilityRole="link"
+                accessibilityLabel={`${AboutScreenCopy.websiteLabel}: ${APP_META.website}`}
                 onPress={() => void openWebsiteUrl(APP_META.website)}
                 style={styles.metaLinkPressable}>
                 <LtrValueText style={styles.metaLink}>{APP_META.website}</LtrValueText>
@@ -98,6 +100,7 @@ export default function AboutScreen() {
             value={
               <Pressable
                 accessibilityRole="link"
+                accessibilityLabel={`${AboutScreenCopy.emailLabel}: ${APP_META.email}`}
                 onPress={() => void openEmailAddress(APP_META.email)}
                 style={styles.metaLinkPressable}>
                 <LtrValueText style={styles.metaLink}>{APP_META.email}</LtrValueText>

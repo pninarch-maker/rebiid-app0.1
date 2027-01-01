@@ -11,12 +11,15 @@ import {
   Typography,
 } from '@/constants/layout';
 import type { AppTheme } from '@/src/components/theme/AppThemeProvider';
-import { ON_PRIMARY, type ThemedSurfaces } from '@/src/theme/themedSurfaces';
+import type { ThemedSurfaces } from '@/src/theme/themedSurfaces';
 
-const MARKER_ROSH_CHODESH = '#7C3AED';
+const MARKER_ROSH_CHODESH_LIGHT = '#7C3AED';
+const MARKER_ROSH_CHODESH_DARK = '#C4B5FD';
 
 export function createCalendarStyles(theme: AppTheme, surfaces: ThemedSurfaces) {
   const { colors } = theme;
+  const markerRoshChodesh =
+    theme.mode === 'dark' ? MARKER_ROSH_CHODESH_DARK : MARKER_ROSH_CHODESH_LIGHT;
 
   return StyleSheet.create({
     header: {
@@ -61,12 +64,15 @@ export function createCalendarStyles(theme: AppTheme, surfaces: ThemedSurfaces) 
       justifyContent: 'center',
       minHeight: Layout.minTouchTarget,
     },
+    navButtonContent: {
+      alignItems: 'center',
+      gap: 4,
+    },
     navButtonText: {
       fontSize: Typography.bodySmall,
       fontWeight: '600',
       color: colors.text,
       ...rtlCardText,
-      alignSelf: 'stretch',
     },
     calendarCard: {
       backgroundColor: colors.card,
@@ -92,7 +98,7 @@ export function createCalendarStyles(theme: AppTheme, surfaces: ThemedSurfaces) 
       justifyContent: 'center',
     },
     weekdayLabel: {
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: '600',
       color: colors.textSecondary,
       textAlign: 'center',
@@ -106,12 +112,13 @@ export function createCalendarStyles(theme: AppTheme, surfaces: ThemedSurfaces) 
       flex: 1,
       flexBasis: 0,
       minWidth: 0,
+      // minHeight (not a fixed aspect) so larger system fonts do not clip the numerals.
       aspectRatio: 1,
+      minHeight: 56,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: 8,
       paddingTop: 2,
-      overflow: 'hidden',
     },
     dayCellToday: {
       backgroundColor: surfaces.calendarTodayBg,
@@ -127,13 +134,15 @@ export function createCalendarStyles(theme: AppTheme, surfaces: ThemedSurfaces) 
     },
     hebrewDayNumber: {
       fontSize: 16,
+      lineHeight: 22,
       fontWeight: '700',
       color: colors.text,
       textAlign: 'center',
       writingDirection: 'rtl',
     },
     gregorianDayNumber: {
-      fontSize: 10,
+      fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: 1,
       textAlign: 'center',
@@ -152,18 +161,43 @@ export function createCalendarStyles(theme: AppTheme, surfaces: ThemedSurfaces) 
       minHeight: 6,
     },
     markerDot: {
-      width: 5,
-      height: 5,
-      borderRadius: 2.5,
+      width: 6,
+      height: 6,
+      borderRadius: 3,
     },
+    // Distinct shapes as well as colours: diamond = Rosh Chodesh, circle = holiday, square = reminder.
     roshChodeshDot: {
-      backgroundColor: MARKER_ROSH_CHODESH,
+      backgroundColor: markerRoshChodesh,
+      borderRadius: 1,
+      transform: [{ rotate: '45deg' }],
     },
     holidayDot: {
       backgroundColor: colors.primary,
     },
     reminderDot: {
-      backgroundColor: colors.accent,
+      backgroundColor: colors.accentText,
+      borderRadius: 1,
+    },
+    legendRow: {
+      ...physicalLtrRow,
+      justifyContent: 'space-between',
+      gap: 8,
+      marginBottom: 16,
+      paddingHorizontal: 4,
+    },
+    legendItem: {
+      ...physicalLtrRow,
+      width: undefined,
+      alignSelf: 'auto',
+      flexShrink: 1,
+      alignItems: 'center',
+      gap: 6,
+    },
+    legendText: {
+      fontSize: 13,
+      lineHeight: 20,
+      color: colors.textSecondary,
+      ...rtlCardText,
     },
     detailCard: {
       ...surfaces.baseCard,
@@ -182,15 +216,22 @@ export function createCalendarStyles(theme: AppTheme, surfaces: ThemedSurfaces) 
       ...rtlHeadingText,
       marginBottom: 8,
     },
+    // Secondary action: outlined, compact, start-aligned — not the strongest element on screen.
     zmanimButton: {
-      width: '100%',
-      ...surfaces.primaryButton,
-      marginBottom: 12,
+      alignSelf: 'flex-end',
+      minHeight: Layout.minTouchTarget,
+      paddingHorizontal: 16,
+      borderRadius: Layout.buttonRadius,
+      borderWidth: 1,
+      borderColor: colors.controlBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 8,
     },
     zmanimButtonText: {
-      fontSize: 16,
+      fontSize: Typography.bodySmall,
       fontWeight: '600',
-      color: ON_PRIMARY,
+      color: colors.primary,
       ...buttonText,
     },
     detailSection: {

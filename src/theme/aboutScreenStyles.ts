@@ -111,6 +111,8 @@ export function createAboutStyles(theme: AppTheme, surfaces: ThemedSurfaces) {
     },
     metaLinkPressable: {
       flex: 1,
+      minHeight: Layout.minTouchTarget,
+      justifyContent: 'center',
       alignItems: 'flex-start',
     },
     metaLink: {

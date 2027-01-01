@@ -11,7 +11,7 @@ import {
   buildReminderDetailsFromUpcoming,
   type ReminderDetailsData,
 } from '@/lib/reminderDetails';
-import { getTimeOfDayGreeting, HomeCopy } from '@/lib/rebiidCopy';
+import { getTimeOfDayGreetingParts, HomeCopy } from '@/lib/rebiidCopy';
 import { getTodayKnowledgeSections, type KnowledgeRecord } from '@/lib/knowledgeService';
 import { isShabbatMinhagRecord } from '@/src/data/knowledge/shabbatMatch';
 import { dedupeMinhagRecords } from '@/src/data/knowledge/minhagExactMatch';
@@ -107,7 +107,7 @@ export default function TodayScreen() {
   );
 
   const greeting = useMemo(
-    () => getTimeOfDayGreeting(new Date(), addressGender),
+    () => getTimeOfDayGreetingParts(new Date(), addressGender),
     [addressGender],
   );
 
@@ -151,8 +151,9 @@ export default function TodayScreen() {
     setDetailsReminder(null);
   }, []);
 
+  // Reserve the button height plus breathing room so the last card scrolls fully clear of it.
   const footerInset =
-    historyFabBottom + (showHistoryOnHome ? theme.layout.floatingButtonSize + 16 : 0);
+    historyFabBottom + (showHistoryOnHome ? theme.layout.floatingButtonSize + 24 : 0);
 
   return (
     <View style={styles.screenRoot}>
@@ -160,7 +161,8 @@ export default function TodayScreen() {
         footerInset={footerInset}
         hero={
           <HebrewDateHero
-            greeting={greeting}
+            greeting={greeting.text}
+            greetingGlyph={greeting.glyph}
             subtitle={HomeCopy.subtitle}
             hebrewDate={today.hebrewDate}
             gregorianDate={today.gregorianDate}
@@ -169,12 +171,14 @@ export default function TodayScreen() {
         <TodayStatus hasMainReminder={Boolean(mainReminder)} />
 
         <View style={[styles.bentoGrid, { gap: theme.layout.bentoGridGap }]}>
-          <BentoCard
-            title={HomeCopy.mainReminderTitle}
-            icon="bell-outline"
-            style={[bentoItemStyle, { order: bentoOrder.reminder } as ViewStyle]}>
-            <ReminderCard reminder={mainReminder} onPress={openReminderDetails} />
-          </BentoCard>
+          {mainReminder ? (
+            <BentoCard
+              title={HomeCopy.mainReminderTitle}
+              icon="bell-outline"
+              style={[bentoItemStyle, { order: bentoOrder.reminder } as ViewStyle]}>
+              <ReminderCard reminder={mainReminder} onPress={openReminderDetails} />
+            </BentoCard>
+          ) : null}
 
           <BentoCard
             title={zmanimTitle}
@@ -186,6 +190,7 @@ export default function TodayScreen() {
           <BentoCard
             title={HomeCopy.yahrzeitsCardTitle}
             icon="candle"
+            compact={yahrzeits.length === 0}
             style={[bentoItemStyle, { order: bentoOrder.yahrzeits } as ViewStyle]}>
             <KnowledgePreviewList
               emptyText={HomeCopy.emptyYahrzeits}
@@ -209,6 +214,7 @@ export default function TodayScreen() {
           <BentoCard
             title={HomeCopy.minhagimCardTitle}
             icon="star-outline"
+            compact={!showMinhagimOnHome || minhagim.length === 0}
             style={[bentoItemStyle, { order: bentoOrder.minhagim } as ViewStyle]}>
             {showMinhagimOnHome ? (
               <KnowledgePreviewList
@@ -245,6 +251,7 @@ export default function TodayScreen() {
       {showHistoryOnHome ? (
         <FloatingHistoryButton
           accessibilityLabel={HomeCopy.historyFabAccessibilityLabel}
+          label={HomeCopy.historyFabAccessibilityLabel}
           bottom={historyFabBottom}
           left={horizontalPadding}
           onPress={() => setHistoryVisible(true)}

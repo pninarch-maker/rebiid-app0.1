@@ -1,5 +1,6 @@
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { ButtonCopy } from '@/lib/rebiidCopy';
 import type { ZmanimDisplayRow } from '@/lib/zmanimDisplay';
 import { ZmanimRowList } from '@/src/components/ZmanimRowList';
@@ -17,13 +18,18 @@ interface ZmanimModalProps {
 
 export function ZmanimModal({ visible, title, subtitle, rows, onClose }: ZmanimModalProps) {
   const styles = useThemeStyles(createCenteredModalStyles);
+  const reduceMotion = useReduceMotion();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'none' : 'fade'}
+      onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.card}>
+        <View style={styles.card} accessibilityViewIsModal>
           <ScrollView showsVerticalScrollIndicator={false}>
-            <RtlText variant="heading" style={styles.title}>
+            <RtlText variant="heading" accessibilityRole="header" style={styles.title}>
               {title}
             </RtlText>
             {subtitle ? <RtlText style={styles.subtitle}>{subtitle}</RtlText> : null}
@@ -31,7 +37,11 @@ export function ZmanimModal({ visible, title, subtitle, rows, onClose }: ZmanimM
             <ZmanimRowList rows={rows} emptyText="אין זמנים זמינים ליום זה." />
           </ScrollView>
 
-          <Pressable style={styles.closeButton} onPress={onClose}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ButtonCopy.close}
+            style={styles.closeButton}
+            onPress={onClose}>
             <RtlCenteredText style={styles.closeButtonText}>{ButtonCopy.close}</RtlCenteredText>
           </Pressable>
         </View>

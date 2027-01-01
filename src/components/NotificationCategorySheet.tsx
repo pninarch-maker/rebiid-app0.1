@@ -2,6 +2,7 @@ import { Modal, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/layout';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { ButtonCopy, SettingsCopy } from '@/lib/rebiidCopy';
 import type { NotificationCategoryDefinition } from '@/lib/notificationCategories';
 import {
@@ -39,10 +40,14 @@ function OptionRow({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={label}
       onPress={onPress}
       style={[styles.optionRow, !isLast && styles.optionRowBorder]}>
-      <View style={[styles.radioOuter, selected && styles.radioOuterSelected]}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.radioOuter, selected && styles.radioOuterSelected]}>
         {selected ? <View style={styles.radioInner} /> : null}
       </View>
       <RtlText inRow style={[styles.optionLabel, selected && styles.optionLabelSelected]}>
@@ -72,6 +77,7 @@ function ToggleRow({
   return (
     <View style={[styles.toggleRow, !isLast && styles.optionRowBorder]}>
       <Switch
+        accessibilityLabel={label}
         value={value}
         onValueChange={onValueChange}
         trackColor={switchTrack}
@@ -94,6 +100,7 @@ export function NotificationCategorySheet({
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const styles = useThemeStyles(createNotificationCategorySheetStyles);
+  const reduceMotion = useReduceMotion();
 
   if (!definition || !preference) {
     return null;
@@ -102,12 +109,23 @@ export function NotificationCategorySheet({
   const knowledgeOnly = definition.knowledgeOnly === true;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'none' : 'slide'}
+      onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={ButtonCopy.close} />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing.lg) }]}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={ButtonCopy.close}
+        />
+        <View
+          accessibilityViewIsModal
+          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing.lg) }]}>
           <View style={styles.handle} />
-          <RtlText variant="heading" style={styles.title}>
+          <RtlText variant="heading" accessibilityRole="header" style={styles.title}>
             {definition.title}
           </RtlText>
           <RtlText style={styles.subtitle}>{definition.description}</RtlText>
@@ -115,7 +133,7 @@ export function NotificationCategorySheet({
           <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollArea}>
             {!knowledgeOnly ? (
               <>
-                <RtlText style={styles.sectionLabel}>{SettingsCopy.notificationTypeTitle}</RtlText>
+                <RtlText accessibilityRole="header" style={styles.sectionLabel}>{SettingsCopy.notificationTypeTitle}</RtlText>
                 <View style={styles.group}>
                   {DELIVERY_MODE_OPTIONS.map((option, index) => (
                     <OptionRow
@@ -141,7 +159,7 @@ export function NotificationCategorySheet({
                   />
                 </View>
 
-                <RtlText style={styles.sectionLabel}>{SettingsCopy.advanceReminderTitle}</RtlText>
+                <RtlText accessibilityRole="header" style={styles.sectionLabel}>{SettingsCopy.advanceReminderTitle}</RtlText>
                 <View style={styles.group}>
                   {ADVANCE_REMINDER_OPTIONS.map((option, index) => (
                     <OptionRow
@@ -157,7 +175,7 @@ export function NotificationCategorySheet({
               </>
             ) : null}
 
-            <RtlText style={styles.sectionLabel}>{SettingsCopy.homeScreenTitle}</RtlText>
+            <RtlText accessibilityRole="header" style={styles.sectionLabel}>{SettingsCopy.homeScreenTitle}</RtlText>
             <View style={styles.group}>
               <OptionRow
                 label={SettingsCopy.homeScreenYes}
@@ -177,6 +195,7 @@ export function NotificationCategorySheet({
 
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={ButtonCopy.save}
             style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}
             onPress={onClose}>
             <RtlCenteredText style={styles.saveButtonText}>{ButtonCopy.save}</RtlCenteredText>

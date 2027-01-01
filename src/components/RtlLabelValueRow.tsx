@@ -33,6 +33,8 @@ export function RtlLabelValueRow({
 
   return (
     <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
       style={[
         styles.row,
         bordered && { borderBottomWidth: 1, borderBottomColor: theme.colors.divider },

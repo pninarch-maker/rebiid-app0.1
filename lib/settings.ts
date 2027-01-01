@@ -119,10 +119,12 @@ function normalizeAppSettings(settings: Partial<AppSettings>): AppSettings {
 }
 
 function normalizeAddressGender(value: unknown): AddressGender {
-  if (value === 'female' || value === 'unspecified') {
+  // Explicitly saved choices (including 'male') are kept; a missing value means the user
+  // never chose, so no title is used.
+  if (value === 'female' || value === 'male') {
     return value;
   }
-  return 'male';
+  return 'unspecified';
 }
 
 function normalizeZmanimProfile(value: unknown): ZmanimCalculationProfile {

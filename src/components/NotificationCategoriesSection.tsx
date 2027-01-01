@@ -90,6 +90,7 @@ export function NotificationCategoriesSection({
               key={definition.id}
               style={[styles.categoryRow, index < orderedDefinitions.length - 1 && styles.rowBorder]}>
               <Switch
+                accessibilityLabel={definition.title}
                 value={enabled}
                 onValueChange={(value) =>
                   void updateCategoryPreference(definition.id, {
@@ -106,6 +107,8 @@ export function NotificationCategoriesSection({
               />
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={`${definition.title}. ${definition.description}`}
+                accessibilityHint="פתיחת הגדרות מפורטות לקטגוריה"
                 onPress={() => setActiveCategoryId(definition.id)}
                 style={({ pressed }) => [styles.rowTextPressable, pressed && styles.rowPressed]}>
                 <RtlText variant="heading" style={styles.rowTitle}>

@@ -86,13 +86,13 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     defaultReminderOffsetMinutes: 60,
   }),
   zmanimProfile: 'gra',
-  addressGender: 'male',
+  addressGender: 'unspecified',
   appearancePreference: 'system',
 };
 
 export const ADDRESS_GENDER_OPTIONS: { key: AddressGender; label: string }[] = [
   { key: 'male', label: 'גבר' },
-  { key: 'female', label: 'אשה' },
+  { key: 'female', label: 'אישה' },
   { key: 'unspecified', label: 'לא מוגדר' },
 ];
 

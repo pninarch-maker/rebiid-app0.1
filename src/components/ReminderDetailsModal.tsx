@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { rtlContent } from '@/constants/layout';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { ButtonCopy, ModalCopy } from '@/lib/rebiidCopy';
 import type { ReminderDetailsData } from '@/lib/reminderDetails';
 import { RtlLabelValueRow } from '@/src/components/RtlLabelValueRow';
@@ -20,6 +21,7 @@ export function ReminderDetailsModal({
   onClose,
 }: ReminderDetailsModalProps) {
   const styles = useThemeStyles(createCenteredModalStyles);
+  const reduceMotion = useReduceMotion();
 
   if (!reminder) {
     return null;
@@ -30,12 +32,16 @@ export function ReminderDetailsModal({
   );
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'none' : 'fade'}
+      onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.card}>
+        <View style={styles.card} accessibilityViewIsModal>
           <ScrollView showsVerticalScrollIndicator={false}>
             <View style={rtlContent}>
-              <RtlText variant="heading" style={styles.title}>
+              <RtlText variant="heading" accessibilityRole="header" style={styles.title}>
                 {reminder.title}
               </RtlText>
               <RtlText style={styles.message}>{reminder.message}</RtlText>
@@ -47,7 +53,6 @@ export function ReminderDetailsModal({
                 bordered
                 label={ModalCopy.gregorianDate}
                 value={reminder.gregorianDate}
-                valueDirection="ltr"
               />
               <RtlLabelValueRow bordered label={ModalCopy.dayOfWeek} value={reminder.dayOfWeek} />
               {reminder.notificationTime ? (
@@ -71,7 +76,11 @@ export function ReminderDetailsModal({
             ) : null}
           </ScrollView>
 
-          <Pressable style={styles.closeButton} onPress={onClose}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ButtonCopy.close}
+            style={styles.closeButton}
+            onPress={onClose}>
             <RtlCenteredText style={styles.closeButtonText}>{ButtonCopy.close}</RtlCenteredText>
           </Pressable>
         </View>
