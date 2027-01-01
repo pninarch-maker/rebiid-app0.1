@@ -1,10 +1,10 @@
 import { DefaultTheme, DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { AppState, View } from 'react-native';
 
-import { initializeNotifications } from '@/lib/notifications';
+import { initializeNotifications, syncNotificationsIfEnabled } from '@/lib/notifications';
 import { AppThemeProvider, useAppTheme } from '@/src/components/theme/AppThemeProvider';
 
 export const unstable_settings = {
@@ -44,9 +44,30 @@ function RootNavigation() {
   );
 }
 
+const FOREGROUND_RESYNC_MIN_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
 export default function RootLayout() {
+  const lastSyncAt = useRef(Date.now());
+
   useEffect(() => {
     initializeNotifications();
+  }, []);
+
+  // Keep the rolling notification window fresh: re-sync when the app returns to the
+  // foreground (throttled), so reminders never run out if the app is not relaunched.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastSyncAt.current < FOREGROUND_RESYNC_MIN_INTERVAL_MS) {
+        return;
+      }
+      lastSyncAt.current = now;
+      void syncNotificationsIfEnabled();
+    });
+    return () => subscription.remove();
   }, []);
 
   return (
