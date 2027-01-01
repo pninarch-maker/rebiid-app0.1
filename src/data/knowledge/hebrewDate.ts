@@ -2,6 +2,8 @@ import { HDate } from '@hebcal/core';
 
 import { isErevRoshChodesh } from '@/src/data/reminders/yomKippurKatan';
 
+import { hdateAddDays, isRoshChodeshDay } from './hebcalDay';
+
 /** Hebrew month labels from the Excel databases -> @hebcal/core month names. */
 export const HEBREW_MONTH_LABEL_TO_ENGLISH: Record<string, string> = {
   תשרי: 'Tishrei',
@@ -175,22 +177,29 @@ export function getShabbatDate(friday: Date): Date {
   return shabbat;
 }
 
+/**
+ * Shabbat Mevarchim: the last Shabbat strictly before the first day of Rosh Chodesh
+ * (the 30th of a full month, otherwise the 1st). Never before Rosh Hashana, and never
+ * the Shabbat that is itself Rosh Chodesh.
+ */
 export function isShabbatMevarchim(shabbat: HDate): boolean {
   for (let offset = 1; offset <= 7; offset += 1) {
-    const candidate = new HDate(shabbat).add(offset);
-    if (candidate.getDate() === 1 && candidate.getMonthName() !== 'Tishrei') {
+    const candidate = hdateAddDays(shabbat, offset);
+    if (isRoshChodeshDay(candidate) && !isRoshChodeshDay(hdateAddDays(candidate, -1))) {
       return true;
     }
   }
   return false;
 }
 
+/** Shabbat that falls on a Rosh Chodesh day (either day of a two-day Rosh Chodesh). */
 export function isShabbatRoshChodesh(shabbat: HDate): boolean {
-  if (shabbat.getDate() === 1) {
-    return true;
-  }
-  const sunday = new HDate(shabbat).add(1);
-  return sunday.getDate() === 1;
+  return isRoshChodeshDay(shabbat);
+}
+
+/** Shabbat Machar Chodesh: Rosh Chodesh begins on the following Sunday. */
+export function isShabbatMacharChodesh(shabbat: HDate): boolean {
+  return !isRoshChodeshDay(shabbat) && isRoshChodeshDay(hdateAddDays(shabbat, 1));
 }
 
 export function isErevRoshChodeshDay(hdate: HDate): boolean {

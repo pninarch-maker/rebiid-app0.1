@@ -1,16 +1,13 @@
 import { HDate } from '@hebcal/core';
 
+import { hdateAddDays } from './hebcalDay';
 import {
   hebrewMonthLabelToEnglish,
   hdateMatchesEnglishMonth,
-  isFriday,
-  matchesHebrewMonthDay,
   normalizeEnglishMonthName,
   parseDayExpression,
-  parseHebrewNumeral,
 } from './hebrewDate';
 import type { KnowledgeRecord } from './matchRecords';
-import { isShabbatMinhagRecord, matchesShabbatMinhagRecord } from './shabbatMatch';
 
 const HEBREW_MONTHS_IN_TEXT = [
   'מרחשוון',
@@ -34,11 +31,8 @@ const HEBREW_MONTHS_IN_TEXT = [
 ] as const;
 
 type ParsedExactPoint =
-  | { kind: 'monthDay'; monthLabel: string; day: number }
-  | { kind: 'monthDayRelative'; day: number; relativeMonth: 'current' | 'previous' | 'next' }
-  | { kind: 'shabbatExpression'; expression: string }
+  | { kind: 'monthDay'; monthLabel: string; day: number; nightAndDay: boolean }
   | { kind: 'anyDayInMonth'; monthLabel: string }
-  | { kind: 'chanukahAfterDay8' }
   | { kind: 'lagBaomerShavuot' };
 
 function normalizeExpression(expression: string): string {
@@ -69,7 +63,13 @@ function extractMonthLabel(text: string): string | null {
   return null;
 }
 
-function parseMonthDayBody(body: string, recordMonth: string): ParsedExactPoint | null {
+function parseMonthDayBody(
+  rawBody: string,
+  recordMonth: string,
+  nightAndDay: boolean,
+): ParsedExactPoint | null {
+  const body = rawBody.replace(/^ויום\s+/u, '').trim();
+
   if (body === 'במהלך החודש') {
     if (recordMonth && recordMonth !== 'כל השנה') {
       return { kind: 'anyDayInMonth', monthLabel: recordMonth };
@@ -77,44 +77,8 @@ function parseMonthDayBody(body: string, recordMonth: string): ParsedExactPoint 
     return null;
   }
 
-  if (body === 'לאחר היום השמיני של חנוכה') {
-    return { kind: 'chanukahAfterDay8' };
-  }
-
   if (body === 'ל״ג בעומר / שבועות') {
     return { kind: 'lagBaomerShavuot' };
-  }
-
-  if (body.includes('שבת') || body.includes('פרשת') || body.includes('פרשה')) {
-    return { kind: 'shabbatExpression', expression: body };
-  }
-
-  if (body.includes('ליל ויום')) {
-    const inner = body.replace(/^ליל ויום\s+/u, '').trim();
-    const monthLabel = extractMonthLabel(inner);
-    const dayPart = monthLabel ? inner.slice(0, inner.length - monthLabel.length).trim() : inner;
-    const day = parseDayExpression(dayPart)[0];
-    if (day !== undefined && monthLabel) {
-      return { kind: 'monthDay', monthLabel, day };
-    }
-  }
-
-  if (body.endsWith('בחודש הקודם')) {
-    const dayPart = body.replace(/\s*בחודש הקודם$/u, '').trim();
-    const day = parseDayExpression(dayPart)[0];
-    return day === undefined ? null : { kind: 'monthDayRelative', day, relativeMonth: 'previous' };
-  }
-
-  if (body.endsWith('בחודש הבא')) {
-    const dayPart = body.replace(/\s*בחודש הבא$/u, '').trim();
-    const day = parseDayExpression(dayPart)[0];
-    return day === undefined ? null : { kind: 'monthDayRelative', day, relativeMonth: 'next' };
-  }
-
-  if (body.endsWith('בחודש')) {
-    const dayPart = body.replace(/\s*בחודש$/u, '').trim();
-    const day = parseDayExpression(dayPart)[0];
-    return day === undefined ? null : { kind: 'monthDayRelative', day, relativeMonth: 'current' };
   }
 
   const monthLabel = extractMonthLabel(body);
@@ -122,14 +86,14 @@ function parseMonthDayBody(body: string, recordMonth: string): ParsedExactPoint 
     const dayPart = body.slice(0, body.length - monthLabel.length).trim();
     const day = parseDayExpression(dayPart)[0];
     if (day !== undefined) {
-      return { kind: 'monthDay', monthLabel, day };
+      return { kind: 'monthDay', monthLabel, day, nightAndDay };
     }
   }
 
   if (recordMonth && recordMonth !== 'כל השנה') {
     const day = parseDayExpression(body)[0];
     if (day !== undefined) {
-      return { kind: 'monthDay', monthLabel: recordMonth, day };
+      return { kind: 'monthDay', monthLabel: recordMonth, day, nightAndDay };
     }
   }
 
@@ -137,47 +101,22 @@ function parseMonthDayBody(body: string, recordMonth: string): ParsedExactPoint 
 }
 
 function parseExactPoint(expression: string, recordMonth: string): ParsedExactPoint | null {
-  const { body } = stripTimingPrefix(expression);
+  const normalized = normalizeExpression(expression);
+  const nightAndDay = /^ליל ויום\s/u.test(normalized);
+  const { body } = stripTimingPrefix(normalized);
   if (!body) {
     return null;
   }
 
   if (body.startsWith('עד ')) {
-    return parseMonthDayBody(body.replace(/^עד\s+/u, ''), recordMonth);
+    return parseMonthDayBody(body.replace(/^עד\s+/u, ''), recordMonth, nightAndDay);
   }
 
   if (body.includes('–') || (body.includes('-') && !body.includes('לפני'))) {
     return null;
   }
 
-  return parseMonthDayBody(body, recordMonth);
-}
-
-function parseExactRange(
-  startExpression: string,
-  endExpression: string,
-  recordMonth: string,
-): ParsedExactPoint[] {
-  const start = parseExactPoint(startExpression, recordMonth);
-  const end = parseExactPoint(endExpression, recordMonth);
-  if (!start || !end) {
-    return start ? [start] : [];
-  }
-
-  if (start.kind === 'monthDay' && end.kind === 'monthDay' && start.monthLabel === end.monthLabel) {
-    const englishMonth = hebrewMonthLabelToEnglish(start.monthLabel);
-    if (!englishMonth) {
-      return [start];
-    }
-
-    const points: ParsedExactPoint[] = [];
-    for (let day = start.day; day <= end.day; day += 1) {
-      points.push({ kind: 'monthDay', monthLabel: start.monthLabel, day });
-    }
-    return points;
-  }
-
-  return [start, end];
+  return parseMonthDayBody(body, recordMonth, nightAndDay);
 }
 
 function isErevDisplayRule(rule: string, timing: string): boolean {
@@ -185,91 +124,59 @@ function isErevDisplayRule(rule: string, timing: string): boolean {
   return trimmedRule.startsWith('ערב') || trimmedRule.startsWith('ליל ') || timing === 'ליל' || timing === 'ערב';
 }
 
-function hdateAbs(hdate: HDate): number {
-  return hdate.abs();
-}
-
-function matchesRoshChodeshSpan(hdate: HDate): boolean {
-  if (hdate.getDate() === 1) {
-    return true;
+/** Resolves a month/day in a Hebrew year; null when the month does not exist that year. */
+function resolveMonthDay(monthLabel: string, day: number, year: number): HDate | null {
+  const englishMonth = hebrewMonthLabelToEnglish(monthLabel);
+  if (!englishMonth) {
+    return null;
   }
-  return new HDate(hdate).add(1).getDate() === 1;
-}
 
-function hdateFromEnglishMonthDay(day: number, englishMonth: string, year: number): HDate {
-  return new HDate(day, normalizeEnglishMonthName(englishMonth), year);
-}
-
-function pointToTargetHDate(point: ParsedExactPoint, contextHDate: HDate): HDate[] {
-  switch (point.kind) {
-    case 'monthDay': {
-      const englishMonth = hebrewMonthLabelToEnglish(point.monthLabel);
-      if (!englishMonth) {
-        return [];
-      }
-      return [hdateFromEnglishMonthDay(point.day, englishMonth, contextHDate.getFullYear())];
-    }
-    case 'monthDayRelative': {
-      if (point.relativeMonth === 'current') {
-        return [
-          hdateFromEnglishMonthDay(
-            point.day,
-            contextHDate.getMonthName(),
-            contextHDate.getFullYear(),
-          ),
-        ];
-      }
-      if (point.relativeMonth === 'previous') {
-        const monthStart = hdateFromEnglishMonthDay(
-          1,
-          contextHDate.getMonthName(),
-          contextHDate.getFullYear(),
-        );
-        const previousMonthLast = new HDate(monthStart).add(-1);
-        return [
-          hdateFromEnglishMonthDay(
-            point.day,
-            previousMonthLast.getMonthName(),
-            previousMonthLast.getFullYear(),
-          ),
-        ];
-      }
-      const monthStart = hdateFromEnglishMonthDay(
-        1,
-        contextHDate.getMonthName(),
-        contextHDate.getFullYear(),
-      );
-      const monthEnd = new HDate(monthStart).add(30);
-      return [
-        hdateFromEnglishMonthDay(point.day, monthEnd.getMonthName(), monthEnd.getFullYear()),
-      ];
-    }
-    case 'anyDayInMonth': {
-      const englishMonth = hebrewMonthLabelToEnglish(point.monthLabel);
-      if (!englishMonth || !hdateMatchesEnglishMonth(contextHDate, englishMonth)) {
-        return [];
-      }
-      return [contextHDate];
-    }
-    case 'chanukahAfterDay8':
-    case 'lagBaomerShavuot':
-    case 'shabbatExpression':
-      return [];
-    default:
-      return [];
+  const normalizedMonth = normalizeEnglishMonthName(englishMonth);
+  if ((normalizedMonth === 'Adar I' || normalizedMonth === 'Adar II') && !HDate.isLeapYear(year)) {
+    // Adar I / Adar II exist only in leap years.
+    return null;
   }
+
+  const first = new HDate(1, normalizedMonth, year);
+  return new HDate(Math.min(day, first.daysInMonth()), normalizedMonth, year);
 }
 
-function targetMatchesDisplayDate(
-  target: HDate,
-  hdate: HDate,
-  rule: string,
-  timing: string,
-): boolean {
-  if (isErevDisplayRule(rule, timing)) {
-    return hdateAbs(new HDate(hdate).add(1)) === hdateAbs(target);
+/** Display window [start, end] (inclusive HDates) for one parsed point in a given Hebrew year. */
+function pointDisplayWindow(
+  point: ParsedExactPoint,
+  year: number,
+  shiftBack: boolean,
+): [HDate, HDate] | null {
+  if (point.kind !== 'monthDay') {
+    return null;
   }
-  return hdateAbs(hdate) === hdateAbs(target);
+
+  const base = resolveMonthDay(point.monthLabel, point.day, year);
+  if (!base) {
+    return null;
+  }
+
+  if (point.nightAndDay) {
+    return [hdateAddDays(base, -1), base];
+  }
+
+  const shifted = shiftBack ? hdateAddDays(base, -1) : base;
+  return [shifted, shifted];
+}
+
+function containsDay(window: [HDate, HDate] | null, hdate: HDate): boolean {
+  return window !== null && hdate.abs() >= window[0].abs() && hdate.abs() <= window[1].abs();
+}
+
+/** A point matches when the date is inside its display window in a nearby Hebrew year. */
+function pointMatchesDate(point: ParsedExactPoint, hdate: HDate, shiftBack: boolean): boolean {
+  const year = hdate.getFullYear();
+  for (const candidateYear of [year - 1, year, year + 1]) {
+    if (containsDay(pointDisplayWindow(point, candidateYear, shiftBack), hdate)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function expressionMatchesDate(
@@ -277,14 +184,9 @@ function expressionMatchesDate(
   hdate: HDate,
   recordMonth: string,
   rule: string,
-  record: KnowledgeRecord,
 ): boolean {
   const { timing, body } = stripTimingPrefix(expression);
-  if (!body) {
-    return false;
-  }
-
-  if (body.startsWith('עד ')) {
+  if (!body || body.startsWith('עד ')) {
     return false;
   }
 
@@ -293,19 +195,9 @@ function expressionMatchesDate(
     return false;
   }
 
-  if (point.kind === 'shabbatExpression') {
-    const friday = new Date(hdate.greg());
-    if (friday.getDay() === 6) {
-      friday.setDate(friday.getDate() - 1);
-    } else if (friday.getDay() !== 5) {
-      return false;
-    }
-    friday.setHours(12, 0, 0, 0);
-    return matchesShabbatMinhagRecord(record, friday);
-  }
-
-  if (point.kind === 'chanukahAfterDay8') {
-    return hdate.getMonthName() === 'Kislev' && hdate.getDate() >= 25;
+  if (point.kind === 'anyDayInMonth') {
+    const englishMonth = hebrewMonthLabelToEnglish(point.monthLabel);
+    return englishMonth !== null && hdateMatchesEnglishMonth(hdate, englishMonth);
   }
 
   if (point.kind === 'lagBaomerShavuot') {
@@ -315,8 +207,7 @@ function expressionMatchesDate(
     );
   }
 
-  const targets = pointToTargetHDate(point, hdate);
-  return targets.some((target) => targetMatchesDisplayDate(target, hdate, rule, timing));
+  return pointMatchesDate(point, hdate, isErevDisplayRule(rule, timing));
 }
 
 function rangeMatchesDate(
@@ -325,63 +216,42 @@ function rangeMatchesDate(
   hdate: HDate,
   recordMonth: string,
   rule: string,
-  record: KnowledgeRecord,
 ): boolean {
-  const normalizedEnd = endExpression.trim().startsWith('עד ')
-    ? endExpression.trim().replace(/^עד\s+/u, '')
-    : endExpression.trim();
-
+  const startTiming = stripTimingPrefix(startExpression).timing;
+  const endTiming = stripTimingPrefix(endExpression).timing;
   const startPoint = parseExactPoint(startExpression, recordMonth);
-  const endPoint = parseExactPoint(normalizedEnd, recordMonth);
+  const endPoint = parseExactPoint(endExpression, recordMonth);
 
-  if (
-    startPoint?.kind === 'monthDayRelative' &&
-    startPoint.day === 1 &&
-    startPoint.relativeMonth === 'current' &&
-    endPoint?.kind === 'monthDayRelative' &&
-    endPoint.relativeMonth === 'previous'
-  ) {
-    return matchesRoshChodeshSpan(hdate);
-  }
+  if (startPoint?.kind === 'monthDay' && endPoint?.kind === 'monthDay') {
+    const startShift = isErevDisplayRule(rule, startTiming);
+    const endShift = isErevDisplayRule(rule, endTiming);
+    const year = hdate.getFullYear();
 
-  if (!startPoint || !endPoint) {
-    return expressionMatchesDate(startExpression, hdate, recordMonth, rule, record);
-  }
+    // A range can start in the previous Hebrew year (Elul -> Tishrei) or end in the next one.
+    for (const startYear of [year - 1, year, year + 1]) {
+      const startWindow = pointDisplayWindow(startPoint, startYear, startShift);
+      if (!startWindow) {
+        continue;
+      }
 
-  if (startPoint.kind === 'monthDay' && endPoint.kind === 'monthDay') {
-    const startEnglish = hebrewMonthLabelToEnglish(startPoint.monthLabel);
-    const endEnglish = hebrewMonthLabelToEnglish(endPoint.monthLabel);
-    if (!startEnglish || !endEnglish) {
-      return false;
+      let endWindow = pointDisplayWindow(endPoint, startYear, endShift);
+      if (endWindow && endWindow[1].abs() < startWindow[0].abs()) {
+        endWindow = pointDisplayWindow(endPoint, startYear + 1, endShift);
+      }
+      if (!endWindow) {
+        continue;
+      }
+
+      if (hdate.abs() >= startWindow[0].abs() && hdate.abs() <= endWindow[1].abs()) {
+        return true;
+      }
     }
-
-    if (startPoint.monthLabel === endPoint.monthLabel) {
-      return (
-        hdateMatchesEnglishMonth(hdate, startEnglish) &&
-        hdate.getDate() >= startPoint.day &&
-        hdate.getDate() <= endPoint.day
-      );
-    }
-
-    const rangeStart = hdateFromEnglishMonthDay(startPoint.day, startEnglish, hdate.getFullYear());
-    let rangeEnd = hdateFromEnglishMonthDay(endPoint.day, endEnglish, hdate.getFullYear());
-    if (rangeEnd.abs() < rangeStart.abs()) {
-      rangeEnd = hdateFromEnglishMonthDay(endPoint.day, endEnglish, hdate.getFullYear() + 1);
-    }
-
-    const current = hdate.abs();
-    return current >= rangeStart.abs() && current <= rangeEnd.abs();
-  }
-
-  if (startPoint.kind === 'monthDayRelative' && endPoint.kind === 'monthDayRelative') {
-    if (startPoint.relativeMonth === 'current' && endPoint.relativeMonth === 'current') {
-      return hdate.getDate() >= startPoint.day && hdate.getDate() <= endPoint.day;
-    }
+    return false;
   }
 
   return (
-    expressionMatchesDate(startExpression, hdate, recordMonth, rule, record) ||
-    expressionMatchesDate(normalizedEnd, hdate, recordMonth, rule, record)
+    expressionMatchesDate(startExpression, hdate, recordMonth, rule) ||
+    expressionMatchesDate(endExpression, hdate, recordMonth, rule)
   );
 }
 
@@ -413,7 +283,7 @@ export function dedupeMinhagRecords(records: KnowledgeRecord[]): KnowledgeRecord
 
 export function matchesMinhagExactDateRecord(
   record: KnowledgeRecord,
-  date: Date,
+  _date: Date,
   hdate: HDate,
 ): boolean {
   const recordMonth = record['חודש']?.trim() ?? '';
@@ -425,44 +295,15 @@ export function matchesMinhagExactDateRecord(
     return false;
   }
 
-  if (isShabbatMinhagRecord(record)) {
-    if (isFriday(date) || date.getDay() === 6) {
-      const friday = new Date(date);
-      if (friday.getDay() === 6) {
-        friday.setDate(friday.getDate() - 1);
-      }
-      friday.setHours(12, 0, 0, 0);
-      if (matchesShabbatMinhagRecord(record, friday)) {
-        return true;
-      }
-    }
-  }
-
-  if (exact2) {
-    if (rangeMatchesDate(exact1, exact2, hdate, recordMonth, rule, record)) {
-      return true;
-    }
-  }
-
-  if (expressionMatchesDate(exact1, hdate, recordMonth, rule, record)) {
+  if (exact2 && rangeMatchesDate(exact1, exact2, hdate, recordMonth, rule)) {
     return true;
   }
 
-  if (exact2 && expressionMatchesDate(exact2, hdate, recordMonth, rule, record)) {
+  if (expressionMatchesDate(exact1, hdate, recordMonth, rule)) {
     return true;
   }
 
-  if (recordMonth !== 'כל השנה' && recordMonth !== '') {
-    const englishMonth = hebrewMonthLabelToEnglish(recordMonth);
-    if (englishMonth && hdateMatchesEnglishMonth(hdate, englishMonth)) {
-      const dayOnly = parseHebrewNumeral(exact1);
-      if (dayOnly !== null && hdate.getDate() === dayOnly) {
-        return true;
-      }
-    }
-  }
-
-  return false;
+  return Boolean(exact2) && expressionMatchesDate(exact2, hdate, recordMonth, rule);
 }
 
 export function isMinhagExactDateRecord(record: KnowledgeRecord): boolean {

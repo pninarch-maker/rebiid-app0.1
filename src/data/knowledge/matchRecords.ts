@@ -12,6 +12,7 @@ import {
   isMinhagExactDateRecord,
   matchesMinhagExactDateRecord,
 } from './minhagExactMatch';
+import { getSpecialMinhagMatcher } from './minhagSpecialRules';
 import { isShabbatMinhagRecord, matchesShabbatMinhagRecord } from './shabbatMatch';
 
 export type KnowledgeRecord = Record<string, string>;
@@ -176,6 +177,11 @@ export function matchesJewishHistoryRecord(record: KnowledgeRecord, hdate: HDate
 }
 
 export function matchesMinhagRecord(record: KnowledgeRecord, date: Date, hdate: HDate): boolean {
+  const special = getSpecialMinhagMatcher(record);
+  if (special) {
+    return special(hdate);
+  }
+
   if (isMinhagExactDateRecord(record)) {
     return matchesMinhagExactDateRecord(record, date, hdate);
   }
