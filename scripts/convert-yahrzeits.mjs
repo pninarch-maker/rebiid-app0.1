@@ -21,6 +21,15 @@ const INPUT = path.join(root, 'database/REBIID_Yahrzeit_Database_Full_Year_v1.xl
 const OUTPUT = path.join(root, 'src/data/yahrzeits.json');
 const MAIN_SHEET = 'יארצייטים';
 
+/**
+ * Columns that exist in the workbook for editorial use only. Nothing in app/,
+ * src/, lib/ reads them at runtime (matchers use חודש/יום/שם/פרט קצר/id), so
+ * they are stripped from the shipped JSON to save bundle size. The id is
+ * computed from the full record first, so ids are unaffected.
+ * Secondary sheets (old yahrzeits, sources, coverage control, summary) are not shipped either.
+ */
+const SHIPPED_DROPPED_COLUMNS = ['קוד מקור', 'קישור מקור', 'סטטוס אימות', 'הערה'];
+
 const REQUIRED_COLUMNS = ['חודש', 'יום', 'שם'];
 
 /** Canonical Hebrew month labels used by the knowledge matcher. */
@@ -228,6 +237,9 @@ for (let rowIndex = 1; rowIndex < rawRows.length; rowIndex += 1) {
 
   seenIds.add(id);
   record.id = id;
+  for (const column of SHIPPED_DROPPED_COLUMNS) {
+    delete record[column];
+  }
   imported.push(record);
   perMonth[month] = (perMonth[month] ?? 0) + 1;
 }
@@ -244,37 +256,6 @@ const payload = {
   sourceFile: path.basename(INPUT),
   sheets: {
     [MAIN_SHEET]: imported,
-    // Preserve secondary sheets for reference without treating them as yahrzeit rows.
-    ...Object.fromEntries(
-      workbook.SheetNames.filter((name) => name !== MAIN_SHEET).map((name) => {
-        const secondary = XLSX.utils.sheet_to_json(workbook.Sheets[name], {
-          header: 1,
-          raw: false,
-          defval: '',
-        });
-        if (secondary.length === 0) {
-          return [name, []];
-        }
-        const secondaryHeaders = secondary[0].map((header) => normalizeWhitespace(header));
-        const items = [];
-        for (let rowIndex = 1; rowIndex < secondary.length; rowIndex += 1) {
-          const row = secondary[rowIndex];
-          if (isEmptyRow(row)) {
-            continue;
-          }
-          const record = {};
-          for (let colIndex = 0; colIndex < secondaryHeaders.length; colIndex += 1) {
-            const key = secondaryHeaders[colIndex];
-            if (!key) {
-              continue;
-            }
-            record[key] = cellToValue(row[colIndex] ?? '');
-          }
-          items.push(record);
-        }
-        return [name, items];
-      }),
-    ),
   },
 };
 

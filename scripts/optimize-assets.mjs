@@ -8,7 +8,6 @@ import sharp from 'sharp';
  */
 const root = path.resolve('assets/images');
 const sourceCandidates = [
-  path.join(root, 'icon.png'),
   path.join(root, 'rebiid-logo.webp'),
 ];
 const source = sourceCandidates.find((candidate) => fs.existsSync(candidate));
@@ -49,9 +48,8 @@ async function writeWebp(src, dest, size, quality = 85) {
   );
 }
 
-await writePalettePng(source, path.join(root, 'icon.png'), 1024);
-await writePalettePng(source, path.join(root, 'android-icon-foreground.png'), 1024);
-await writePalettePng(source, path.join(root, 'splash-icon.png'), 512);
+// icon.png / android-icon-foreground.png were unreferenced and removed.
+// splash-icon.png is managed separately (512x512, shown at imageWidth 280 in app.json).
 await writePalettePng(source, path.join(root, 'favicon.png'), 192, 65);
 await writeWebp(source, path.join(root, 'rebiid-logo.webp'), 512, 85);
 

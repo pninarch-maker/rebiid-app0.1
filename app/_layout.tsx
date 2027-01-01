@@ -3,7 +3,6 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
-import 'react-native-reanimated';
 
 import { initializeNotifications } from '@/lib/notifications';
 import { AppThemeProvider, useAppTheme } from '@/src/components/theme/AppThemeProvider';

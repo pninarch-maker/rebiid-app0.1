@@ -121,9 +121,9 @@ const workbook = XLSX.readFile(INPUT, { type: 'file', cellDates: false });
 const { skippedEmptyRows } = countSheetRows(workbook, MAIN_SHEET);
 const sheets = {};
 
-for (const sheetName of workbook.SheetNames) {
-  sheets[sheetName] = sheetToRows(workbook, sheetName);
-}
+// Only the main sheet is read at runtime (src/data/knowledge/loadDatabase.ts);
+// auxiliary sheets (sources, definitions, control) are not shipped.
+sheets[MAIN_SHEET] = sheetToRows(workbook, MAIN_SHEET);
 
 const payload = {
   sourceFile: path.basename(INPUT),
