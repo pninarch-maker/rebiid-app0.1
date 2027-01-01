@@ -1,10 +1,5 @@
-<<<<<<< HEAD
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Pressable, StyleSheet } from 'react-native';
-=======
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text } from 'react-native';
->>>>>>> fix/ui-a11y
 
 import { createElevation } from '@/constants/tokens';
 import { useAppTheme } from '@/hooks/useAppTheme';

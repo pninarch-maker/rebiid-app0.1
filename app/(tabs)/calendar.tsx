@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { HDate } from '@hebcal/core';
 import { useCallback, useMemo, useState } from 'react';
 import {
