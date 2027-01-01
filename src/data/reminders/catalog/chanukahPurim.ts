@@ -17,8 +17,8 @@ export const chanukahPurimReminderRules = [
     title: 'הדלקת נרות חנוכה',
     message: 'הערב מדליקים נרות חנוכה — חג אורים שמח!',
     triggerType: 'holiday',
-    holidayKeywords: ['Chanukah'],
     defaultNotificationHour: 17,
+    holidayKeywords: ['Candles'],
   }),
   createRule({
     id: 'chanukah_friday',
@@ -73,6 +73,8 @@ export const chanukahPurimReminderRules = [
     triggerType: 'holiday',
     holidayKeywords: ["Ta'anit Esther", 'Fast of Esther'],
     defaultNotificationHour: 20,
+    zmanAnchor: 'nightfall',
+    offsetMinutes: 0,
   }),
   createRule({
     id: 'purim_megillah_night',
@@ -114,8 +116,7 @@ export const chanukahPurimReminderRules = [
     category: 'purim',
     title: 'שושן פורים',
     message: 'היום שושן פורים — פורים שמח!',
-    triggerType: 'hebrew_date',
-    hebrewMonth: 'Adar',
-    hebrewDay: 15,
+    triggerType: 'holiday',
+    holidayKeywords: ['Shushan Purim'],
   }),
 ];

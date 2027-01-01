@@ -47,9 +47,9 @@ export const roshChodeshReminderRules = [
     category: 'rosh_chodesh',
     title: 'שבת מברכים',
     message: 'השבת היא שבת מברכים — שבוע טוב ומבורך!',
-    triggerType: 'holiday',
-    holidayKeywords: ['Shabbat Mevarchim'],
     enabledByDefault: false,
+    triggerType: 'special_calendar_pattern',
+    patternId: 'shabbat_mevarchim',
   }),
   createRule({
     id: 'rc_no_haircut',

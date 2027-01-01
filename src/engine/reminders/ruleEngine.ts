@@ -117,14 +117,16 @@ function ruleMatches(
     case 'hebrew_date':
       return matchesHebrewDate(rule, ctx);
     case 'holiday': {
+      // "Fast begins this evening": the fast day is tomorrow.
+      if (rule.id === 'yom_kippur_fast_begins' || rule.id === 'tisha_bav_fast_begins') {
+        return hasHolidayKeyword(ctx.tomorrowEvents, rule.holidayKeywords ?? []);
+      }
       if (!matchesHoliday(rule, ctx)) {
         return false;
       }
       if (rule.id === 'chanukah_daily') {
-        return !ctx.events.some((event) => event.isChanukah && event.chanukahDay === 1);
-      }
-      if (rule.id === 'yom_kippur_fast_begins' || rule.id === 'tisha_bav_fast_begins') {
-        return hasHolidayKeyword(ctx.tomorrowEvents, rule.holidayKeywords ?? []);
+        // Friday and Motzei Shabbat have their own reminders.
+        return !ctx.isFriday && !ctx.isSaturday;
       }
       return true;
     }

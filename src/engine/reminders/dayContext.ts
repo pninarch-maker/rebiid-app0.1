@@ -1,5 +1,6 @@
 import {
   ChanukahEvent,
+  flags,
   getHolidaysOnDate,
   HDate,
   HebrewCalendar,
@@ -135,6 +136,17 @@ const EXACT_HOLIDAY_DESC_KEYWORDS = new Set([
   'Erev Yom Kippur',
   'Purim',
   'Erev Purim',
+  'Shushan Purim',
+  'Erev Rosh Hashana',
+  'Erev Sukkot',
+  'Erev Pesach',
+  'Erev Shavuot',
+  'Sukkot I',
+  'Pesach I',
+  'Shavuot',
+  "Shmini Atzeret",
+  "Tish'a B'Av",
+  "Erev Tish'a B'Av",
 ]);
 
 function eventMatchesHolidayKeyword(event: DayEventInfo, keyword: string): boolean {
@@ -163,6 +175,13 @@ export function hasHolidayKeywordOnDate(
 ): boolean {
   const hdate = new HDate(date);
   return hasHolidayKeyword(getEventsForHDate(hdate, israel), keywords);
+}
+
+/** True when the Hebrew date is a Yom Tov (hebcal CHAG flag), not counting Chol HaMoed or Shabbat. */
+export function isYomTovHDate(hdate: HDate, israel: boolean): boolean {
+  return (getHolidaysOnDate(hdate, israel) ?? []).some(
+    (event) => (event.getFlags() & flags.CHAG) !== 0,
+  );
 }
 
 export function isRoshChodeshDay(events: DayEventInfo[]): boolean {

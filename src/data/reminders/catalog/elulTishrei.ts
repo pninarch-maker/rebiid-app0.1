@@ -59,6 +59,8 @@ export const elulAndTishreiReminderRules = [
     holidayKeywords: ['Erev Rosh Hashana'],
     defaultNotificationHour: 18,
     severity: 'important',
+    zmanAnchor: 'candleLighting',
+    offsetMinutes: 30,
   }),
   createRule({
     id: 'rosh_hashanah_simanim',
@@ -73,8 +75,9 @@ export const elulAndTishreiReminderRules = [
     category: 'rosh_hashanah',
     title: 'תשליך',
     message: 'היום ראש השנה — זמן טוב לתשליך.',
-    triggerType: 'holiday',
-    holidayKeywords: ['Rosh Hashana'],
+    triggerType: 'hebrew_date',
+    hebrewMonth: 'Tishrei',
+    hebrewDay: 1,
   }),
   createRule({
     id: 'rosh_hashanah_second_night',
@@ -91,8 +94,9 @@ export const elulAndTishreiReminderRules = [
     category: 'rosh_hashanah',
     title: 'עשרת ימי תשובה',
     message: 'היום מתחילים עשרת ימי תשובה.',
-    triggerType: 'holiday',
-    holidayKeywords: ['Rosh Hashana'],
+    triggerType: 'hebrew_date',
+    hebrewMonth: 'Tishrei',
+    hebrewDay: 1,
   }),
   createRule({
     id: 'shabbat_shuva',
@@ -123,8 +127,9 @@ export const yomKippurReminderRules = [
     triggerType: 'hebrew_date',
     hebrewMonth: 'Tishrei',
     hebrewDay: 9,
-    minhag: 'custom',
     enabledByDefault: false,
+    minhag: 'all',
+    defaultNotificationHour: 14,
   }),
   createRule({
     id: 'yom_kippur_seudah_mafseket',
@@ -143,8 +148,10 @@ export const yomKippurReminderRules = [
     title: 'תחילת הצום',
     message: 'הערב מתחיל צום יום כיפור — גמר חתימה טובה.',
     triggerType: 'holiday',
-    holidayKeywords: ['Erev Yom Kippur', 'Yom Kippur'],
+    holidayKeywords: ['Yom Kippur'],
     severity: 'important',
+    zmanAnchor: 'candleLighting',
+    offsetMinutes: 45,
   }),
   createRule({
     id: 'yom_kippur_fast_ends',
@@ -154,6 +161,8 @@ export const yomKippurReminderRules = [
     triggerType: 'holiday',
     holidayKeywords: ['Yom Kippur'],
     defaultNotificationHour: 20,
+    zmanAnchor: 'nightfall',
+    offsetMinutes: 0,
   }),
 ];
 
@@ -164,8 +173,8 @@ export const sukkotAndWinterReminderRules = [
     title: 'הכנת הסוכה',
     message: 'סוכות מתקרב — כדאי לבדוק את הסוכה, הסכך והתאורה.',
     triggerType: 'relative_to_holiday',
-    holidayKeywords: ['Sukkot'],
     offsetDays: -7,
+    holidayKeywords: ['Sukkot I'],
   }),
   createRule({
     id: 'check_arba_minim',
@@ -173,8 +182,8 @@ export const sukkotAndWinterReminderRules = [
     title: 'ארבעת המינים',
     message: 'כדאי להכין ולבדוק את ארבעת המינים לקראת החג.',
     triggerType: 'relative_to_holiday',
-    holidayKeywords: ['Sukkot'],
     offsetDays: -3,
+    holidayKeywords: ['Sukkot I'],
   }),
   createRule({
     id: 'erev_sukkot',
@@ -192,6 +201,8 @@ export const sukkotAndWinterReminderRules = [
     triggerType: 'holiday',
     holidayKeywords: ['Erev Sukkot'],
     defaultNotificationHour: 18,
+    zmanAnchor: 'candleLighting',
+    offsetMinutes: 30,
   }),
   createRule({
     id: 'hoshana_rabbah',
@@ -208,7 +219,7 @@ export const sukkotAndWinterReminderRules = [
     title: 'שמיני עצרת',
     message: 'היום שמיני עצרת — חג שמח!',
     triggerType: 'holiday',
-    holidayKeywords: ['Shemini Atzeret'],
+    holidayKeywords: ['Shmini Atzeret'],
   }),
   createRule({
     id: 'simchat_torah',
@@ -224,8 +235,8 @@ export const sukkotAndWinterReminderRules = [
     title: 'משיב הרוח',
     message: 'היום מתחילים לומר משיב הרוח ומוריד הגשם.',
     triggerType: 'holiday',
-    holidayKeywords: ['Shemini Atzeret'],
     israelOnly: true,
+    holidayKeywords: ['Shmini Atzeret'],
   }),
   createRule({
     id: 'veten_tal_umatar',
@@ -233,9 +244,9 @@ export const sukkotAndWinterReminderRules = [
     title: 'ותן טל ומטר',
     message: 'הערב מתחילים לומר ותן טל ומטר לברכה.',
     triggerType: 'hebrew_date',
-    hebrewMonth: 'Cheshvan',
-    hebrewDay: 7,
     israelOnly: true,
-    defaultNotificationHour: 18,
+    hebrewDay: 6,
+    hebrewMonth: 'Cheshvan',
+    defaultNotificationHour: 17,
   }),
 ];

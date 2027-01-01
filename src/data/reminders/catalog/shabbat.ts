@@ -63,7 +63,7 @@ export const shabbatReminderRules = [
     id: 'eruv_tavshilin',
     category: 'shabbat',
     title: 'עירוב תבשילין',
-    message: 'מחר שבת הצמודה ליום טוב — אל תשכח להכין עירוב תבשילין.',
+    message: 'מחר יום טוב שחל בערב שבת — אל תשכח להכין עירוב תבשילין.',
     triggerType: 'special_calendar_pattern',
     patternId: REMINDER_PATTERNS.eruvTavshilin,
     severity: 'important',

@@ -52,12 +52,23 @@ function getTimeForRule(rule: BuiltInReminderRule, ctx: DayCalendarContext): str
   return undefined;
 }
 
+function roshChodeshMonthFromEvents(events: DayCalendarContext['events']): string | undefined {
+  // hebcal names the event after the month being announced ("Rosh Chodesh Tevet"), which is
+  // the next month even on the 30th day of a two-day Rosh Chodesh.
+  const event = events.find((item) => item.isRoshChodesh);
+  const month = event?.desc.replace(/^Rosh Chodesh\s+/, '').trim();
+  if (!month) {
+    return undefined;
+  }
+  return Locale.gettext(month, HEBREW_LOCALE);
+}
+
 function getMonthNameForRule(
   rule: BuiltInReminderRule,
   ctx: DayCalendarContext,
 ): string | undefined {
   if (rule.id === 'rosh_chodesh_tomorrow' || rule.patternId === 'rosh_chodesh_tomorrow') {
-    return formatHebrewMonthName(ctx.tomorrow);
+    return roshChodeshMonthFromEvents(ctx.tomorrowEvents) ?? formatHebrewMonthName(ctx.tomorrow);
   }
 
   if (
@@ -65,7 +76,7 @@ function getMonthNameForRule(
     rule.patternId === 'rosh_chodesh_today' ||
     rule.id === 'yaaleh_veyavo'
   ) {
-    return formatHebrewMonthName(ctx.hdate);
+    return roshChodeshMonthFromEvents(ctx.events) ?? formatHebrewMonthName(ctx.hdate);
   }
 
   return undefined;

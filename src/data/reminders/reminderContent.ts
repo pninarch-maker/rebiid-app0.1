@@ -27,6 +27,7 @@ const KNOWN_PATTERN_IDS = new Set<string>([
   'chametz_eating_end',
   'chametz_burn_day',
   'chametz_shabbat_eve',
+  'shabbat_mevarchim',
   'prepare_existing_flame',
   'rosh_chodesh_iyar_friday',
   'ashkenazi_selichot',

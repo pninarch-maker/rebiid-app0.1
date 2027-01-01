@@ -7,8 +7,8 @@ export const pesachReminderRules = [
     title: 'הכנות לפסח',
     message: 'פסח מתקרב — זמן טוב להתחיל בהכנות.',
     triggerType: 'relative_to_holiday',
-    holidayKeywords: ['Pesach'],
     offsetDays: -21,
+    holidayKeywords: ['Pesach I'],
   }),
   createRule({
     id: 'sell_chametz',
@@ -16,8 +16,8 @@ export const pesachReminderRules = [
     title: 'מכירת חמץ',
     message: 'כדאי להסדיר את מכירת החמץ לפני פסח.',
     triggerType: 'relative_to_holiday',
-    holidayKeywords: ['Pesach'],
     offsetDays: -14,
+    holidayKeywords: ['Pesach I'],
   }),
   createRule({
     id: 'bedikat_chametz',
@@ -99,8 +99,8 @@ export const pesachReminderRules = [
     title: 'הכנות לליל הסדר',
     message: 'כדאי לוודא שהמצות, המרור והחרוסת מוכנים לסדר.',
     triggerType: 'relative_to_holiday',
-    holidayKeywords: ['Pesach'],
     offsetDays: -1,
+    holidayKeywords: ['Pesach I'],
   }),
   createRule({
     id: 'pesach_candles',
@@ -108,9 +108,11 @@ export const pesachReminderRules = [
     title: 'הדלקת נרות — פסח',
     message: 'הערב יום טוב של פסח — זמן להדליק נרות.',
     triggerType: 'holiday',
-    holidayKeywords: ['Erev Pesach', 'Pesach'],
     defaultNotificationHour: 18,
     severity: 'important',
+    holidayKeywords: ['Erev Pesach'],
+    zmanAnchor: 'candleLighting',
+    offsetMinutes: 30,
   }),
 ];
 
@@ -123,6 +125,8 @@ export const omerShavuotReminderRules = [
     triggerType: 'special_calendar_pattern',
     patternId: 'omer_first_night',
     defaultNotificationHour: 20,
+    zmanAnchor: 'nightfall',
+    offsetMinutes: 0,
   }),
   createRule({
     id: 'omer_daily',
@@ -132,6 +136,8 @@ export const omerShavuotReminderRules = [
     triggerType: 'special_calendar_pattern',
     patternId: 'omer_daily',
     defaultNotificationHour: 20,
+    zmanAnchor: 'nightfall',
+    offsetMinutes: 0,
   }),
   createRule({
     id: 'omer_ashkenazi_haircut',
@@ -182,8 +188,8 @@ export const omerShavuotReminderRules = [
     title: 'ל״ג בעומר',
     message: 'היום ל״ג בעומר — יום של שמחה ועלייה לרגל לצפת.',
     triggerType: 'hebrew_date',
-    hebrewMonth: 'Iyar',
     hebrewDay: 18,
+    hebrewMonth: 'Iyyar',
   }),
   createRule({
     id: 'shavuot_preparation',
@@ -191,8 +197,8 @@ export const omerShavuotReminderRules = [
     title: 'הכנות לשבועות',
     message: 'שבועות מתקרב — כדאי להשלים את ההכנות לחג.',
     triggerType: 'relative_to_holiday',
-    holidayKeywords: ['Shavuot'],
     offsetDays: -2,
+    holidayKeywords: ['Shavuot'],
   }),
   createRule({
     id: 'shavuot_erev',
@@ -209,8 +215,10 @@ export const omerShavuotReminderRules = [
     title: 'הדלקת נרות — שבועות',
     message: 'הערב יום טוב של שבועות — זמן להדליק נרות.',
     triggerType: 'holiday',
-    holidayKeywords: ['Erev Shavuot', 'Shavuot'],
     defaultNotificationHour: 18,
+    holidayKeywords: ['Erev Shavuot'],
+    zmanAnchor: 'candleLighting',
+    offsetMinutes: 30,
   }),
   createRule({
     id: 'shavuot_night',

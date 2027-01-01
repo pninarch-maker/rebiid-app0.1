@@ -62,18 +62,23 @@ assertRuleOnDate('Friday candle lighting', '2026-01-16', 'candle_lighting');
 assertRuleOnDate('Shabbat begins Friday', '2026-01-16', 'shabbat_begins');
 assertRuleOnDate('Rosh Chodesh today', '2025-01-01', 'rosh_chodesh_today');
 assertRuleOnDate('Hallel Rosh Chodesh', '2025-01-01', 'hallel_rosh_chodesh');
-assertRuleOnDate('Eruv Tavshilin', '2025-04-17', 'eruv_tavshilin');
+// Israel: eruv tavshilin only when Yom Tov ends on Friday (Shavuot 6 Sivan 5786 = Friday 2026-05-22).
+assertRuleOnDate('Eruv Tavshilin (Shavuot on Friday)', '2026-05-21', 'eruv_tavshilin');
+assertNoRuleOnDate('No eruv tavshilin in Chol HaMoed Pesach', '2025-04-17', 'eruv_tavshilin');
+assertNoRuleOnDate('No eruv tavshilin when Yom Tov is on Thursday only', '2027-04-21', 'eruv_tavshilin');
 assertRuleOnDate('Elul begins', '2025-08-25', 'elul_begins');
 assertRuleOnDate('Ashkenazi shofar Elul', '2025-08-25', 'ashkenazi_shofar');
 assertRuleOnDate('Sephardi selichot Elul', '2025-08-25', 'elul_sephardi_selichot', 'sephardi');
-assertRuleOnDate('First Chanukah night eve', '2025-12-13', 'chanukah_first_night');
+assertRuleOnDate('First Chanukah night (hebcal dates the evening of lighting)', '2025-12-14', 'chanukah_first_night');
+assertNoRuleOnDate('No first-night reminder the day before', '2025-12-13', 'chanukah_first_night');
 assertRuleOnDate('Chanukah on Friday', '2025-12-19', 'chanukah_friday');
 assertRuleOnDate('Purim mishloach', '2025-03-14', 'purim_mishloach_manot');
 assertRuleOnDate('Bedikat Chametz when Erev Pesach is Shabbat (Thursday night)', '2025-04-10', 'bedikat_chametz');
 assertRuleOnDate('Bedikat Chametz eve (regular year)', '2026-03-31', 'bedikat_chametz');
 assertNoRuleOnDate('No bedikat on Shabbat itself', '2025-04-12', 'bedikat_chametz');
 assertRuleOnDate('Pesach halachic midday', '2025-04-12', 'pesach_halachic_midday');
-assertRuleOnDate('First Omer night eve', '2025-04-14', 'omer_first_night');
+assertRuleOnDate('First Omer count: evening of 15 Nisan', '2025-04-13', 'omer_first_night');
+assertNoRuleOnDate('No omer count on Erev Shavuot evening', '2025-06-01', 'omer_daily');
 assertRuleOnDate('Rosh Chodesh Iyar on Friday', '2026-04-17', 'haircut_rosh_chodesh_iyar_friday', 'custom');
 assertRuleOnDate('Reminder before 17 Tammuz', '2025-07-12', 'seventeenth_tammuz');
 assertRuleOnDate('Nine days begin', '2025-07-26', 'nine_days_begin');
@@ -145,7 +150,7 @@ assertNoRuleOnDateWithSettings(
 );
 assertNoRuleOnDateWithSettings(
   'Yom Kippur Katan hidden when minhag category disabled',
-  '2025-04-28',
+  '2025-04-27',
   'yom_kippur_katan',
   testSettings,
 );
@@ -176,7 +181,7 @@ assertRuleOnDateWithSettings(
 );
 assertRuleOnDateWithSettings(
   'Yom Kippur Katan on regular erev Rosh Chodesh when enabled',
-  '2025-04-28',
+  '2025-04-27',
   'yom_kippur_katan',
   minhagEnabledSettings,
 );

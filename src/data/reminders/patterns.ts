@@ -2,10 +2,10 @@ import { HDate } from '@hebcal/core';
 
 import { isBirkatHaChamaEve, isBirkatHaChamaGregorianDate } from './birkatHaChamaDates';
 import { isErevRoshChodeshSivan, isYomKippurKatanDay } from './yomKippurKatan';
+import { isShabbatMevarchim } from '@/src/data/knowledge/hebrewDate';
 import { isTaanitBechorotDay, isTaanitBechorotEve } from './taanitBechorot';
 
-import { addDays } from '@/src/engine/reminders/helpers';
-import { daysUntilHebrewDate, hasHolidayKeyword, isChanukahDay, isOmerDay, isRoshChodeshDay, type DayCalendarContext } from '@/src/engine/reminders/dayContext';
+import { daysUntilHebrewDate, hasHolidayKeyword, isOmerDay, isRoshChodeshDay, isYomTovHDate, type DayCalendarContext } from '@/src/engine/reminders/dayContext';
 import type { BuiltInReminderRule, ReminderEngineSettings } from '@/src/engine/reminders/types';
 
 export const REMINDER_PATTERNS = {
@@ -32,24 +32,28 @@ export const REMINDER_PATTERNS = {
   chametzEatingEnd: 'chametz_eating_end',
   chametzBurnDay: 'chametz_burn_day',
   chametzShabbatEve: 'chametz_shabbat_eve',
+  shabbatMevarchim: 'shabbat_mevarchim',
 } as const;
 
 export type ReminderPatternId = (typeof REMINDER_PATTERNS)[keyof typeof REMINDER_PATTERNS];
 
+/**
+ * Erev Yom Tov whose Yom Tov (run) ends on Friday, i.e. Shabbat follows immediately:
+ * tomorrow is Yom Tov, today is not, and the last consecutive Yom Tov day is Friday.
+ * (Yom Tov on Thursday only, or Chol HaMoed, needs no eruv tavshilin.)
+ */
 function isYomTovShabbatSequence(ctx: DayCalendarContext): boolean {
-  const dayAfterTomorrow = addDays(ctx.date, 2);
-  const tomorrowIsMajorYomTov = hasHolidayKeyword(ctx.tomorrowEvents, [
-    'Pesach',
-    'Sukkot',
-    'Shavuot',
-  ]);
-  const tomorrowIsErevYomTov = hasHolidayKeyword(ctx.tomorrowEvents, [
-    'Erev Pesach',
-    'Erev Sukkot',
-    'Erev Shavuot',
-  ]);
-  const shabbatFollows = dayAfterTomorrow.getDay() === 6;
-  return shabbatFollows && (tomorrowIsMajorYomTov || tomorrowIsErevYomTov);
+  if (isYomTovHDate(ctx.hdate, ctx.israel)) {
+    return false;
+  }
+  let day = new HDate(ctx.tomorrow);
+  if (!isYomTovHDate(day, ctx.israel)) {
+    return false;
+  }
+  while (isYomTovHDate(new HDate(day.abs() + 1), ctx.israel)) {
+    day = new HDate(day.abs() + 1);
+  }
+  return day.getDay() === 5;
 }
 
 /** 14 Nisan of the Hebrew year of `hdate` (Nisan is in the same Hebrew year as the preceding Tishrei). */
@@ -73,27 +77,25 @@ export function matchesReminderPattern(
       return isRoshChodeshDay(ctx.events);
     case REMINDER_PATTERNS.roshChodeshTomorrow:
       return isRoshChodeshDay(ctx.tomorrowEvents);
+    // The count is said on the evening BEFORE the calendar day of the omer number:
+    // tonight's count is tomorrow's hebcal omer day.
     case REMINDER_PATTERNS.omerDaily:
-      return isOmerDay(ctx.events);
+      return ctx.tomorrowEvents.some((event) => event.isOmer && (event.omerDay ?? 0) >= 2);
     case REMINDER_PATTERNS.omerFirstNight:
-      return ctx.events.some((event) => event.isOmer && event.omerDay === 1);
+      return ctx.tomorrowEvents.some((event) => event.isOmer && event.omerDay === 1);
+    // hebcal dates "Chanukah: N Candle(s)" on the evening the candles are lit.
     case REMINDER_PATTERNS.chanukahFirstNight:
-      return hasHolidayKeyword(ctx.tomorrowEvents, ['Chanukah: 1 Candle']);
+      return hasHolidayKeyword(ctx.events, ['Chanukah: 1 Candle']);
     case REMINDER_PATTERNS.chanukahFriday:
-      return ctx.isFriday && isChanukahDay(ctx.events);
+      return ctx.isFriday && hasHolidayKeyword(ctx.events, ['Candle']);
     case REMINDER_PATTERNS.chanukahMotzeiShabbat:
-      return ctx.isSaturday && isChanukahDay(ctx.events);
+      return ctx.isSaturday && hasHolidayKeyword(ctx.events, ['Candle']);
+    case REMINDER_PATTERNS.shabbatMevarchim:
+      return ctx.isFriday && isShabbatMevarchim(ctx.tomorrow);
     case REMINDER_PATTERNS.eruvTavshilin:
       return isYomTovShabbatSequence(ctx);
-    case REMINDER_PATTERNS.prepareExistingFlame: {
-      const dayAfterTomorrow = addDays(ctx.date, 2);
-      const tomorrowIsMajorYomTov = hasHolidayKeyword(ctx.tomorrowEvents, [
-        'Pesach',
-        'Sukkot',
-        'Shavuot',
-      ]);
-      return dayAfterTomorrow.getDay() === 6 && tomorrowIsMajorYomTov;
-    }
+    case REMINDER_PATTERNS.prepareExistingFlame:
+      return isYomTovShabbatSequence(ctx);
     case REMINDER_PATTERNS.yomTovShabbatFollows:
       return isYomTovShabbatSequence(ctx);
     case REMINDER_PATTERNS.roshChodeshIyarFriday:
@@ -129,7 +131,7 @@ export function matchesReminderPattern(
     case REMINDER_PATTERNS.erevRoshChodeshSivan:
       return isErevRoshChodeshSivan(ctx.tomorrow);
     case REMINDER_PATTERNS.yomKippurKatan:
-      return isYomKippurKatanDay(ctx.hdate, ctx.tomorrow);
+      return isYomKippurKatanDay(ctx.hdate);
     case REMINDER_PATTERNS.bedikatChametz: {
       // Search for chametz on the night of 14 Nisan (evening of 13 Nisan); Erev Pesach on
       // Shabbat -> Thursday night, i.e. the evening of Thursday 12 Nisan.
