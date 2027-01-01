@@ -49,7 +49,9 @@ export default function RemindersScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingHorizontal: horizontalPadding }]}
         showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <RtlText variant="heading" style={styles.title}>{RemindersScreenCopy.title}</RtlText>
+          <RtlText variant="heading" accessibilityRole="header" style={styles.title}>
+            {RemindersScreenCopy.title}
+          </RtlText>
           <RtlText style={styles.subtitle}>{RemindersScreenCopy.subtitle}</RtlText>
         </View>
 
@@ -61,7 +63,9 @@ export default function RemindersScreen() {
           groupedDays.map((dayGroup) => (
             <View key={dayGroup.dateKey} style={styles.dayCard}>
               <View style={styles.dayHeader}>
-                <RtlText variant="heading" style={styles.hebrewDate}>{dayGroup.hebrewDate}</RtlText>
+                <RtlText variant="heading" accessibilityRole="header" style={styles.hebrewDate}>
+                  {dayGroup.hebrewDate}
+                </RtlText>
                 <RtlText style={styles.gregorianDate}>
                   {`${dayGroup.gregorianDate} · ${dayGroup.dayOfWeek}`}
                 </RtlText>
@@ -70,6 +74,8 @@ export default function RemindersScreen() {
               {dayGroup.reminders.map((reminder, index) => (
                 <Pressable
                   key={reminder.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${reminder.title}. ${formatRelativeReminderLabel(reminder)}`}
                   style={({ pressed }) => [
                     styles.reminderItem,
                     index < dayGroup.reminders.length - 1 && styles.reminderItemBorder,

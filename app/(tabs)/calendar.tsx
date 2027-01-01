@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { HDate } from '@hebcal/core';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -11,7 +12,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { baseScrollContent } from '@/constants/layout';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useScreenLayout } from '@/hooks/useScreenLayout';
+import { useAppTheme } from '@/hooks/useAppTheme';
 import { createCalendarStyles } from '@/src/theme/calendarScreenStyles';
 import { useThemeStyles } from '@/src/theme/useTheme';
 import { buildReminderDetails, type ReminderDetailsData } from '@/lib/reminderDetails';
@@ -25,10 +28,16 @@ import {
 import { getCityFromZmanimSettingsKey, getZmanimDisplayRows, getZmanimDisplayTitle } from '@/lib/zmanimDisplay';
 import { ReminderDetailsModal } from '@/src/components/ReminderDetailsModal';
 import { ZmanimModal } from '@/src/components/ZmanimModal';
-import { LtrValueText, RtlCenteredText, RtlText } from '@/src/components/rtl';
+import { PhysicalRow, RtlCenteredText, RtlText } from '@/src/components/rtl';
+import {
+  formatDayOfWeek,
+  formatGregorianDate,
+  formatHebrewDate,
+  formatHebrewMonthTitle,
+} from '@/src/engine/calendar/formatters';
 import { JewishEngine } from '@/src/engine/JewishEngine';
 import type { AppReminder } from '@/src/engine/reminders/types';
-import type { HebrewMonthDay } from '@/src/engine/types';
+import type { HebrewMonth, HebrewMonthDay } from '@/src/engine/types';
 
 if (
   Platform.OS === 'android' &&
@@ -51,12 +60,54 @@ function hasRoshChodesh(holidays: string[]): boolean {
   return holidays.some((holiday) => holiday.includes('ראש חודש'));
 }
 
+function findToday(month: HebrewMonth): HebrewMonthDay | null {
+  for (const week of month.weeks) {
+    for (const day of week.days) {
+      if (day.isToday && day.isCurrentMonth) {
+        return day;
+      }
+    }
+  }
+  return null;
+}
+
+function monthTitleFor(date: Date): string {
+  const hdate = new HDate(date);
+  return formatHebrewMonthTitle(hdate.getMonth(), hdate.getFullYear());
+}
+
+/** One full spoken label per day: '22 בטבת תשפ״ז, 1 בינואר, שבת, ראש חודש, 2 תזכורות'. */
+function describeDay(day: HebrewMonthDay): string {
+  if (!day.date) {
+    return '';
+  }
+  const hdate = new HDate(day.date);
+  const parts = [
+    formatHebrewDate(hdate),
+    formatGregorianDate(hdate),
+    formatDayOfWeek(hdate),
+    ...day.holidays,
+  ];
+  if (day.isToday) {
+    parts.push('היום');
+  }
+  if (day.reminders.length > 0) {
+    parts.push(day.reminders.length === 1 ? 'תזכורת אחת' : `${day.reminders.length} תזכורות`);
+  }
+  return parts.join(', ');
+}
+
 export default function CalendarScreen() {
   const { horizontalPadding } = useScreenLayout();
+  const theme = useAppTheme();
+  const reduceMotion = useReduceMotion();
   const styles = useThemeStyles(createCalendarStyles);
   const zmanimSettingsKey = useZmanimSettingsKey();
   const [monthAnchorDate, setMonthAnchorDate] = useState(() => new Date());
-  const [selectedDay, setSelectedDay] = useState<HebrewMonthDay | null>(null);
+  // Today is preselected on first open so its reminders and zmanim are visible immediately.
+  const [selectedDay, setSelectedDay] = useState<HebrewMonthDay | null>(() =>
+    findToday(JewishEngine.getHebrewMonth(new Date())),
+  );
   const [detailsReminder, setDetailsReminder] = useState<ReminderDetailsData | null>(null);
   const [detailsVisible, setDetailsVisible] = useState(false);
   const [zmanimVisible, setZmanimVisible] = useState(false);
@@ -97,12 +148,28 @@ export default function CalendarScreen() {
     setDetailsReminder(null);
   }, []);
 
-  const changeMonth = useCallback((deltaMonths: number) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setMonthAnchorDate((current) => shiftHebrewMonth(current, deltaMonths));
-    setSelectedDay(null);
-    setZmanimVisible(false);
-  }, []);
+  const nextMonthTitle = useMemo(
+    () => monthTitleFor(shiftHebrewMonth(monthAnchorDate, 1)),
+    [monthAnchorDate],
+  );
+  const prevMonthTitle = useMemo(
+    () => monthTitleFor(shiftHebrewMonth(monthAnchorDate, -1)),
+    [monthAnchorDate],
+  );
+
+  const changeMonth = useCallback(
+    (deltaMonths: number) => {
+      if (!reduceMotion) {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      }
+      const nextAnchor = shiftHebrewMonth(monthAnchorDate, deltaMonths);
+      setMonthAnchorDate(nextAnchor);
+      // Keep today selected when navigating back to the month that contains it.
+      setSelectedDay(findToday(JewishEngine.getHebrewMonth(nextAnchor)));
+      setZmanimVisible(false);
+    },
+    [monthAnchorDate, reduceMotion],
+  );
 
   const selectDay = useCallback((day: HebrewMonthDay) => {
     setSelectedDay(day);
@@ -115,18 +182,52 @@ export default function CalendarScreen() {
         contentContainerStyle={[baseScrollContent, { paddingHorizontal: horizontalPadding }]}
         showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <RtlText style={styles.screenTitle}>{CalendarCopy.screenTitle}</RtlText>
-          <RtlText variant="heading" style={styles.monthTitle}>{month.monthTitleHebrew}</RtlText>
+          <RtlText accessibilityRole="header" style={styles.screenTitle}>
+            {CalendarCopy.screenTitle}
+          </RtlText>
+          <RtlText
+            variant="heading"
+            accessibilityRole="header"
+            accessibilityLiveRegion="polite"
+            style={styles.monthTitle}>
+            {month.monthTitleHebrew}
+          </RtlText>
           <RtlText style={styles.gregorianRange}>{month.gregorianRangeText}</RtlText>
         </View>
 
         <View style={styles.navRow}>
-          {/* physicalLtrRow: next on physical left, prev on physical right */}
-          <Pressable style={styles.navButton} onPress={() => changeMonth(1)}>
-            <RtlText style={styles.navButtonText}>חודש הבא</RtlText>
+          {/* physicalLtrRow: next on physical left (chevron pointing left), prev on physical right. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${CalendarCopy.nextMonth}, ${nextMonthTitle}`}
+            style={styles.navButton}
+            onPress={() => changeMonth(1)}>
+            <PhysicalRow style={styles.navButtonContent}>
+              <MaterialCommunityIcons
+                name="chevron-left"
+                size={22}
+                color={theme.colors.text}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              />
+              <RtlText inRow style={styles.navButtonText}>{CalendarCopy.nextMonth}</RtlText>
+            </PhysicalRow>
           </Pressable>
-          <Pressable style={styles.navButton} onPress={() => changeMonth(-1)}>
-            <RtlText style={styles.navButtonText}>חודש קודם</RtlText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${CalendarCopy.prevMonth}, ${prevMonthTitle}`}
+            style={styles.navButton}
+            onPress={() => changeMonth(-1)}>
+            <PhysicalRow style={styles.navButtonContent}>
+              <RtlText inRow style={styles.navButtonText}>{CalendarCopy.prevMonth}</RtlText>
+              <MaterialCommunityIcons
+                name="chevron-right"
+                size={22}
+                color={theme.colors.text}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              />
+            </PhysicalRow>
           </Pressable>
         </View>
 
@@ -158,6 +259,9 @@ export default function CalendarScreen() {
                 return (
                   <Pressable
                     key={day.date?.toISOString() ?? `day-${weekIndex}-${engineColumnIndex}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={describeDay(day)}
+                    accessibilityState={{ selected: isSelected }}
                     style={[
                       styles.dayCell,
                       day.isToday && styles.dayCellToday,
@@ -166,6 +270,7 @@ export default function CalendarScreen() {
                     ]}
                     onPress={() => selectDay(day)}>
                     <RtlCenteredText
+                      maxFontSizeMultiplier={1.3}
                       style={[
                         styles.hebrewDayNumber,
                         day.isShabbat && styles.shabbatText,
@@ -173,28 +278,23 @@ export default function CalendarScreen() {
                       ]}>
                       {day.hebrewDayNumber}
                     </RtlCenteredText>
-                    <LtrValueText style={styles.gregorianDayNumber}>{day.gregorianDayNumber}</LtrValueText>
-                    <View style={styles.markerRow}>
+                    <RtlCenteredText maxFontSizeMultiplier={1.3} style={styles.gregorianDayNumber}>
+                      {day.gregorianDayNumber}
+                    </RtlCenteredText>
+                    {/* Marker dots are decorative: the cell label already lists them. */}
+                    <View
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      style={styles.markerRow}>
                       {hasRoshChodesh(day.holidays) ? (
                         <View style={[styles.markerDot, styles.roshChodeshDot]} />
                       ) : null}
                       {day.holidays.length > 0 && !hasRoshChodesh(day.holidays) ? (
                         <View style={[styles.markerDot, styles.holidayDot]} />
                       ) : null}
-                      {day.reminders.slice(0, 3).map((reminder) => (
-                        <Pressable
-                          key={reminder.id}
-                          hitSlop={4}
-                          onPress={(event) => {
-                            event.stopPropagation?.();
-                            if (day.date) {
-                              setSelectedDay(day);
-                              openReminderDetails(reminder, day.date);
-                            }
-                          }}>
-                          <View style={[styles.markerDot, styles.reminderDot]} />
-                        </Pressable>
-                      ))}
+                      {day.reminders.length > 0 ? (
+                        <View style={[styles.markerDot, styles.reminderDot]} />
+                      ) : null}
                     </View>
                   </Pressable>
                 );
@@ -203,12 +303,31 @@ export default function CalendarScreen() {
           ))}
         </View>
 
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.legendRow}>
+          <View style={styles.legendItem}>
+            <RtlText inRow style={styles.legendText}>{CalendarCopy.legendRoshChodesh}</RtlText>
+            <View style={[styles.markerDot, styles.roshChodeshDot]} />
+          </View>
+          <View style={styles.legendItem}>
+            <RtlText inRow style={styles.legendText}>{CalendarCopy.legendHoliday}</RtlText>
+            <View style={[styles.markerDot, styles.holidayDot]} />
+          </View>
+          <View style={styles.legendItem}>
+            <RtlText inRow style={styles.legendText}>{CalendarCopy.legendReminder}</RtlText>
+            <View style={[styles.markerDot, styles.reminderDot]} />
+          </View>
+        </View>
+
         {selectedDayDetails ? (
-          <View style={styles.detailCard}>
-            <RtlText variant="heading" style={styles.detailHebrewDate}>{selectedDayDetails.hebrewDate}</RtlText>
+          <View style={styles.detailCard} accessibilityLiveRegion="polite">
+            <RtlText variant="heading" accessibilityRole="header" style={styles.detailHebrewDate}>{selectedDayDetails.hebrewDate}</RtlText>
             <RtlText style={styles.detailGregorianDate}>{selectedDayDetails.gregorianDate}</RtlText>
 
             <Pressable
+              accessibilityRole="button"
               style={styles.zmanimButton}
               onPress={() => setZmanimVisible(true)}>
               <RtlText style={styles.zmanimButtonText}>{zmanimTitle}</RtlText>
@@ -216,7 +335,7 @@ export default function CalendarScreen() {
 
             {selectedDayDetails.holidays.length > 0 ? (
               <View style={styles.detailSection}>
-                <RtlText variant="heading" style={styles.detailSectionTitle}>{CalendarCopy.holidays}</RtlText>
+                <RtlText variant="heading" accessibilityRole="header" style={styles.detailSectionTitle}>{CalendarCopy.holidays}</RtlText>
                 {selectedDayDetails.holidays.map((holiday) => (
                   <RtlText key={holiday} style={styles.detailItem}>
                     {holiday}
@@ -227,10 +346,12 @@ export default function CalendarScreen() {
 
             {selectedDayDetails.reminders.length > 0 ? (
               <View style={styles.detailSection}>
-                <RtlText variant="heading" style={styles.detailSectionTitle}>{CalendarCopy.reminders}</RtlText>
+                <RtlText variant="heading" accessibilityRole="header" style={styles.detailSectionTitle}>{CalendarCopy.reminders}</RtlText>
                 {selectedDayDetails.reminders.map((reminder) => (
                   <Pressable
                     key={reminder.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${reminder.title}. ${reminder.message}`}
                     style={styles.reminderBlock}
                     onPress={() => {
                       if (selectedDay?.date) {

@@ -1,5 +1,6 @@
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { ButtonCopy, HomeCopy } from '@/lib/rebiidCopy';
 import type { KnowledgeRecord } from '@/lib/knowledgeService';
 import { RtlLabelValueRow } from '@/src/components/RtlLabelValueRow';
@@ -40,7 +41,7 @@ function HistoryRecordCard({
 }) {
   return (
     <View style={[styles.recordCard, index < total - 1 && styles.recordCardBorder]}>
-      <RtlText variant="heading" style={styles.recordTitle}>
+      <RtlText variant="heading" accessibilityRole="header" style={styles.recordTitle}>
         {record['אירוע'] ?? ''}
       </RtlText>
       <RtlText style={styles.recordBody}>{record['תיאור קצר'] ?? ''}</RtlText>
@@ -54,12 +55,17 @@ function HistoryRecordCard({
 
 export function JewishHistoryModal({ visible, records, onClose }: JewishHistoryModalProps) {
   const styles = useThemeStyles(createCenteredModalStyles);
+  const reduceMotion = useReduceMotion();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? 'none' : 'fade'}
+      onRequestClose={onClose}>
       <View style={styles.historyOverlay}>
-        <View style={styles.historyCard}>
-          <RtlText variant="heading" style={styles.historyTitle}>
+        <View style={styles.historyCard} accessibilityViewIsModal>
+          <RtlText variant="heading" accessibilityRole="header" style={styles.historyTitle}>
             {HomeCopy.historyModalTitle}
           </RtlText>
           <RtlText style={styles.historySubtitle}>{HomeCopy.historyModalSubtitle}</RtlText>
@@ -80,7 +86,11 @@ export function JewishHistoryModal({ visible, records, onClose }: JewishHistoryM
             )}
           </ScrollView>
 
-          <Pressable style={styles.historyCloseButton} onPress={onClose}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ButtonCopy.close}
+            style={styles.historyCloseButton}
+            onPress={onClose}>
             <RtlCenteredText style={styles.closeButtonText}>{ButtonCopy.close}</RtlCenteredText>
           </Pressable>
         </View>
