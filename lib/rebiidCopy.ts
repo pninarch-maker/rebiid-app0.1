@@ -235,6 +235,11 @@ export const SettingsCopy = {
   havdalahHelper: 'אפשר לבחור זמן רגיל או רבנו תם.',
   havdalahRegular: 'רגיל',
   havdalahRabbeinuTam: 'רבנו תם',
+  zmanimProfileTitle: 'שיטת חישוב זמני היום',
+  zmanimProfileHelper:
+    'משפיעה על סוף זמן קריאת שמע ותפילה, אכילת חמץ ושריפתו. ברירת המחדל: גר״א.',
+  zmanimProfileGra: 'גר״א (שעות זמניות מהזריחה עד השקיעה)',
+  zmanimProfileMagenAvraham: 'מג״א (מ-72 דקות לפני הזריחה עד 72 אחרי השקיעה)',
   notificationsTitle: 'התראות',
   notificationsHelper: 'שליטה מלאה בכל קטגוריית תזכורת — פשוט, מקומי, בלי חשבון.',
   notificationsCategoriesHelper: 'הקש על קטגוריה לכוונון מפורט. אפשר להפעיל או לכבות כל אחת.',

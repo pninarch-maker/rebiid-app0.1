@@ -361,6 +361,17 @@ export default function SettingsScreen() {
     [persistSettings, settings],
   );
 
+  const handleZmanimProfile = useCallback(
+    async (profile: 'gra' | 'magen_avraham') => {
+      if (!settings || settings.zmanimProfile === profile) {
+        return;
+      }
+
+      await persistSettings({ ...settings, zmanimProfile: profile });
+    },
+    [persistSettings, settings],
+  );
+
   const handleHavdalah = useCallback(
     async (method: 'regular' | 'rabbeinu_tam') => {
       if (!settings || settings.havdalahMethod === method) {
@@ -729,6 +740,24 @@ export default function SettingsScreen() {
             isLast
             styles={styles}
             onPress={() => handleHavdalah('rabbeinu_tam')}
+          />
+        </View>
+
+        <RtlText accessibilityRole="header" style={styles.sectionTitle}>{SettingsCopy.zmanimProfileTitle}</RtlText>
+        <RtlText style={styles.sectionHelper}>{SettingsCopy.zmanimProfileHelper}</RtlText>
+        <View style={styles.card} accessibilityRole="radiogroup">
+          <RadioRow
+            label={SettingsCopy.zmanimProfileGra}
+            selected={settings.zmanimProfile !== 'magen_avraham'}
+            styles={styles}
+            onPress={() => handleZmanimProfile('gra')}
+          />
+          <RadioRow
+            label={SettingsCopy.zmanimProfileMagenAvraham}
+            selected={settings.zmanimProfile === 'magen_avraham'}
+            isLast
+            styles={styles}
+            onPress={() => handleZmanimProfile('magen_avraham')}
           />
         </View>
 
