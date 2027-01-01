@@ -1,6 +1,10 @@
 import { HDate } from '@hebcal/core';
 
+import { currentAppSettings, currentReminderSettings } from '@/lib/settings';
+
+import { createDayCache } from '../reminders/dayCache';
 import { getRemindersForDay } from '../reminders/getRemindersForDay';
+import type { AppReminder } from '../reminders/types';
 import type { EngineConfig, HebrewMonth, HebrewMonthDay, HebrewMonthWeek } from '../types';
 import { toGregorianDateOnly } from '../zmanim/formatTime';
 import {
@@ -11,6 +15,18 @@ import {
 import { getHolidays } from './hebcalProvider';
 
 const DAYS_IN_WEEK = 7;
+
+const reminderDayCache = createDayCache<AppReminder[]>();
+
+/**
+ * Everything getRemindersForDay() reads besides the date: reminder engine
+ * settings (minhag, israel, disabled rule ids, enabled categories, ...) and
+ * app settings (city/location, candle lighting and havdalah, custom/personal
+ * reminders, notification category preferences).
+ */
+function buildReminderSettingsKey(): string {
+  return JSON.stringify([currentReminderSettings, currentAppSettings]);
+}
 
 function createEmptyDay(): HebrewMonthDay {
   return {
@@ -29,10 +45,13 @@ function buildMonthDay(
   hdate: HDate,
   config: EngineConfig,
   today: Date,
+  settingsKey: string,
 ): HebrewMonthDay {
   const gregorianDate = toGregorianDateOnly(hdate.greg());
   const holidays = getHolidays(hdate, config);
-  const reminders = getRemindersForDay(gregorianDate);
+  const reminders = reminderDayCache.getOrCompute(gregorianDate, settingsKey, () =>
+    getRemindersForDay(gregorianDate),
+  );
 
   return {
     date: gregorianDate,
@@ -57,6 +76,7 @@ export function getHebrewMonth(
   const firstOfMonth = new HDate(1, month, year);
   const lastOfMonth = new HDate(daysInMonth, month, year);
   const today = toGregorianDateOnly(new Date());
+  const settingsKey = buildReminderSettingsKey();
 
   const weeks: HebrewMonthWeek[] = [];
   let currentWeek: HebrewMonthDay[] = [];
@@ -67,7 +87,7 @@ export function getHebrewMonth(
 
   for (let day = 1; day <= daysInMonth; day += 1) {
     const hdate = new HDate(day, month, year);
-    currentWeek.push(buildMonthDay(hdate, config, today));
+    currentWeek.push(buildMonthDay(hdate, config, today, settingsKey));
 
     if (currentWeek.length === DAYS_IN_WEEK) {
       weeks.push({ days: currentWeek });
