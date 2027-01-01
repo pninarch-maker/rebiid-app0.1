@@ -44,12 +44,12 @@ function assertCount(label: string, actual: number, expected: number): void {
   console.log(`✓ ${label}: ${actual}`);
 }
 
-assertCount('Catalog rule count', CATALOG_REMINDER_RULES.length, 120);
-assertCount('Built-in rule count after overlay', BUILT_IN_REMINDER_RULES.length, 120);
+assertCount('Catalog rule count', CATALOG_REMINDER_RULES.length, 121);
+assertCount('Built-in rule count after overlay', BUILT_IN_REMINDER_RULES.length, 121);
 assertCount(
   'Generated record count',
   (reminderContentRaw as { recordCount: number }).recordCount,
-  120,
+  121,
 );
 
 assertTrue(
@@ -97,7 +97,7 @@ const sheetRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(
   workbook.Sheets[REMINDER_CONTENT_SHEET]!,
   { defval: '', raw: false },
 );
-assertCount('Workbook imported row count', sheetRows.length, 120);
+assertCount('Workbook imported row count', sheetRows.length, 121);
 
 const baseline = CATALOG_REMINDER_RULES.map((rule) => contentRecordFromRule(rule, '1.0.0'));
 validateReminderContentAgainstCatalog(baseline, CATALOG_REMINDER_RULES);
@@ -149,7 +149,7 @@ assertTrue('Missing rule reference is rejected', badRefFailed);
 
 const db = buildReminderContentDatabase(baseline, '1.0.0');
 const applied = applyReminderContent(CATALOG_REMINDER_RULES, db);
-assertCount('applyReminderContent preserves count', applied.length, 120);
+assertCount('applyReminderContent preserves count', applied.length, 121);
 
 const regenerated = `${JSON.stringify(buildReminderContentDatabase(baseline, '1.0.0'), null, 2)}\n`;
 const onDisk = fs.readFileSync(GENERATED, 'utf8');

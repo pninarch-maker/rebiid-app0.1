@@ -120,6 +120,18 @@ export function getEventTimeForReminder(
     return parseTimeOnDate(reminder.dateObj, day.zmanim.nightfall);
   }
 
+  if (rule?.zmanAnchor === 'chatzot' && day.zmanim.chatzot) {
+    return parseTimeOnDate(reminder.dateObj, day.zmanim.chatzot);
+  }
+
+  if (rule?.zmanAnchor === 'sofZmanAchilatChametz' && day.zmanim.sofZmanAchilatChametz) {
+    return parseTimeOnDate(reminder.dateObj, day.zmanim.sofZmanAchilatChametz);
+  }
+
+  if (rule?.zmanAnchor === 'sofZmanBiurChametz' && day.zmanim.sofZmanBiurChametz) {
+    return parseTimeOnDate(reminder.dateObj, day.zmanim.sofZmanBiurChametz);
+  }
+
   if (rule?.weekdayHour !== undefined) {
     return parseTimeOnDate(reminder.dateObj, formatHour(rule.weekdayHour));
   }
@@ -164,6 +176,18 @@ export function getRelatedZmanLabel(reminder: UpcomingReminder): string | undefi
 
   if (rule?.zmanAnchor === 'nightfall' && zmanim.nightfall) {
     return `צאת שבת: ${zmanim.nightfall}`;
+  }
+
+  if (rule?.zmanAnchor === 'sofZmanAchilatChametz' && zmanim.sofZmanAchilatChametz) {
+    return `סוף זמן אכילת חמץ: ${zmanim.sofZmanAchilatChametz}`;
+  }
+
+  if (rule?.zmanAnchor === 'sofZmanBiurChametz' && zmanim.sofZmanBiurChametz) {
+    return `סוף זמן ביעור חמץ: ${zmanim.sofZmanBiurChametz}`;
+  }
+
+  if (rule?.zmanAnchor === 'chatzot' && zmanim.chatzot) {
+    return `חצות היום: ${zmanim.chatzot}`;
   }
 
   if (reminder.source === 'personal' && reminder.ruleId) {

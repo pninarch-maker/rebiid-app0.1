@@ -69,7 +69,9 @@ assertRuleOnDate('Sephardi selichot Elul', '2025-08-25', 'elul_sephardi_selichot
 assertRuleOnDate('First Chanukah night eve', '2025-12-13', 'chanukah_first_night');
 assertRuleOnDate('Chanukah on Friday', '2025-12-19', 'chanukah_friday');
 assertRuleOnDate('Purim mishloach', '2025-03-14', 'purim_mishloach_manot');
-assertRuleOnDate('Bedikat Chametz eve', '2025-04-12', 'bedikat_chametz');
+assertRuleOnDate('Bedikat Chametz when Erev Pesach is Shabbat (Thursday night)', '2025-04-10', 'bedikat_chametz');
+assertRuleOnDate('Bedikat Chametz eve (regular year)', '2026-03-31', 'bedikat_chametz');
+assertNoRuleOnDate('No bedikat on Shabbat itself', '2025-04-12', 'bedikat_chametz');
 assertRuleOnDate('Pesach halachic midday', '2025-04-12', 'pesach_halachic_midday');
 assertRuleOnDate('First Omer night eve', '2025-04-14', 'omer_first_night');
 assertRuleOnDate('Rosh Chodesh Iyar on Friday', '2026-04-17', 'haircut_rosh_chodesh_iyar_friday', 'custom');

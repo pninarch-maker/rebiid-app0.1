@@ -28,6 +28,10 @@ export const REMINDER_PATTERNS = {
   taanitBechorotEve: 'taanit_bechorot_eve',
   erevRoshChodeshSivan: 'erev_rosh_chodesh_sivan',
   yomKippurKatan: 'yom_kippur_katan',
+  bedikatChametz: 'bedikat_chametz',
+  chametzEatingEnd: 'chametz_eating_end',
+  chametzBurnDay: 'chametz_burn_day',
+  chametzShabbatEve: 'chametz_shabbat_eve',
 } as const;
 
 export type ReminderPatternId = (typeof REMINDER_PATTERNS)[keyof typeof REMINDER_PATTERNS];
@@ -46,6 +50,15 @@ function isYomTovShabbatSequence(ctx: DayCalendarContext): boolean {
   ]);
   const shabbatFollows = dayAfterTomorrow.getDay() === 6;
   return shabbatFollows && (tomorrowIsMajorYomTov || tomorrowIsErevYomTov);
+}
+
+/** 14 Nisan of the Hebrew year of `hdate` (Nisan is in the same Hebrew year as the preceding Tishrei). */
+function erevPesach(hdate: HDate): HDate {
+  return new HDate(14, 'Nisan', hdate.getFullYear());
+}
+
+function isErevPesachShabbat(hdate: HDate): boolean {
+  return erevPesach(hdate).getDay() === 6;
 }
 
 export function matchesReminderPattern(
@@ -117,6 +130,32 @@ export function matchesReminderPattern(
       return isErevRoshChodeshSivan(ctx.tomorrow);
     case REMINDER_PATTERNS.yomKippurKatan:
       return isYomKippurKatanDay(ctx.hdate, ctx.tomorrow);
+    case REMINDER_PATTERNS.bedikatChametz: {
+      // Search for chametz on the night of 14 Nisan (evening of 13 Nisan); Erev Pesach on
+      // Shabbat -> Thursday night, i.e. the evening of Thursday 12 Nisan.
+      const day = ctx.hdate.getDate();
+      if (ctx.hdate.getMonthName() !== 'Nisan') return false;
+      return isErevPesachShabbat(ctx.hdate) ? day === 12 : day === 13;
+    }
+    case REMINDER_PATTERNS.chametzEatingEnd:
+      // Erev Pesach on Shabbat: handled by chametzShabbatEve (Friday) instead.
+      return (
+        ctx.hdate.getMonthName() === 'Nisan' &&
+        ctx.hdate.getDate() === 14 &&
+        !isErevPesachShabbat(ctx.hdate)
+      );
+    case REMINDER_PATTERNS.chametzBurnDay:
+      // Erev Pesach on Shabbat: chametz is burned on Friday morning.
+      if (ctx.hdate.getMonthName() !== 'Nisan') return false;
+      return isErevPesachShabbat(ctx.hdate)
+        ? ctx.hdate.getDate() === 13
+        : ctx.hdate.getDate() === 14;
+    case REMINDER_PATTERNS.chametzShabbatEve:
+      return (
+        ctx.hdate.getMonthName() === 'Nisan' &&
+        ctx.hdate.getDate() === 13 &&
+        isErevPesachShabbat(ctx.hdate)
+      );
     default:
       return false;
   }

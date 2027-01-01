@@ -62,7 +62,13 @@ export interface BuiltInReminderRule {
   informationalOnly?: boolean;
   patternId?: string;
   /** Zman used for relative_to_zman triggers and notification scheduling. */
-  zmanAnchor?: 'candleLighting' | 'sunset' | 'nightfall';
+  zmanAnchor?:
+    | 'candleLighting'
+    | 'sunset'
+    | 'nightfall'
+    | 'chatzot'
+    | 'sofZmanAchilatChametz'
+    | 'sofZmanBiurChametz';
   /** Local notification hour (0–23) when not scheduled by zman. Defaults to 9. */
   defaultNotificationHour?: number;
   /** Local notification time (HH:MM). Takes precedence over defaultNotificationHour. */

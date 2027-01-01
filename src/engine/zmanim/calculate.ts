@@ -52,6 +52,26 @@ export function calculateHalachicZmanim(
     assignZman(result, 'minchaKetana', zmanim.minchaKetana(), location);
   }
 
+  // Erev Pesach deadlines. GRA: 4 / 5 sha'ot zmaniyot from sunrise to sunset.
+  // Magen Avraham: 4 / 5 sha'ot zmaniyot from dawn (72 min before sunrise) to nightfall (72 min after sunset).
+  if (profile === 'magen_avraham') {
+    const dawn = zmanim.sunriseOffset(-72, false);
+    const dusk = zmanim.sunsetOffset(72, false);
+    if (dawn && dusk) {
+      const hourMs = (dusk.getTime() - dawn.getTime()) / 12;
+      assignZman(result, 'sofZmanAchilatChametz', new Date(dawn.getTime() + 4 * hourMs), location);
+      assignZman(result, 'sofZmanBiurChametz', new Date(dawn.getTime() + 5 * hourMs), location);
+    }
+  } else {
+    const rise = zmanim.seaLevelSunrise?.() ?? zmanim.sunrise();
+    const set = zmanim.seaLevelSunset?.() ?? zmanim.sunset();
+    if (rise && set) {
+      const hourMs = (set.getTime() - rise.getTime()) / 12;
+      assignZman(result, 'sofZmanAchilatChametz', new Date(rise.getTime() + 4 * hourMs), location);
+      assignZman(result, 'sofZmanBiurChametz', new Date(rise.getTime() + 5 * hourMs), location);
+    }
+  }
+
   assignZman(result, 'chatzot', zmanim.chatzot(), location);
   assignZman(result, 'plagHaMincha', zmanim.plagHaMincha(), location);
   assignZman(result, 'sunset', zmanim.sunset(), location);

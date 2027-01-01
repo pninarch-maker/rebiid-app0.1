@@ -33,6 +33,18 @@ function getTimeForRule(rule: BuiltInReminderRule, ctx: DayCalendarContext): str
     return ctx.zmanim.sunset;
   }
 
+  if (rule.zmanAnchor === 'sofZmanAchilatChametz') {
+    return ctx.zmanim.sofZmanAchilatChametz;
+  }
+
+  if (rule.zmanAnchor === 'sofZmanBiurChametz') {
+    return ctx.zmanim.sofZmanBiurChametz;
+  }
+
+  if (rule.zmanAnchor === 'chatzot') {
+    return ctx.zmanim.chatzot;
+  }
+
   if (rule.zmanAnchor === 'nightfall' || rule.id === 'havdalah_regular' || rule.id === 'havdalah_rabbeinu_tam') {
     return ctx.zmanim.nightfall;
   }

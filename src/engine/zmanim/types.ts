@@ -12,6 +12,10 @@ export interface JewishDayZmanim {
   minchaGedola?: string;
   minchaKetana?: string;
   plagHaMincha?: string;
+  /** Last time to eat chametz on Erev Pesach (4 sha'ot zmaniyot). */
+  sofZmanAchilatChametz?: string;
+  /** Last time to burn/dispose of chametz on Erev Pesach (5 sha'ot zmaniyot). */
+  sofZmanBiurChametz?: string;
   sunset?: string;
   tzeit?: string;
   candleLighting?: string;
