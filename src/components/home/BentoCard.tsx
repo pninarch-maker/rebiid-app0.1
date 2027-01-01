@@ -12,9 +12,11 @@ interface BentoCardProps {
   icon?: keyof typeof MaterialCommunityIcons.glyphMap;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Compact empty state: no minimum height and tighter header spacing. */
+  compact?: boolean;
 }
 
-export function BentoCard({ title, icon, children, style }: BentoCardProps) {
+export function BentoCard({ title, icon, children, style, compact = false }: BentoCardProps) {
   const theme = useAppTheme();
 
   return (
@@ -26,12 +28,12 @@ export function BentoCard({ title, icon, children, style }: BentoCardProps) {
           borderColor: theme.colors.cardBorder,
           borderRadius: theme.radius.card,
           padding: theme.layout.cardPadding,
-          minHeight: theme.layout.bentoMinHeight,
+          minHeight: compact ? undefined : theme.layout.bentoMinHeight,
           ...createElevation(theme.colors.shadow),
         },
         style,
       ]}>
-      <RtlCardHeader title={title} icon={icon} />
+      <RtlCardHeader title={title} icon={icon} style={compact ? styles.compactHeader : undefined} />
       <View style={styles.body}>{children}</View>
     </View>
   );
@@ -43,6 +45,9 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     width: '100%',
     alignItems: 'stretch',
+  },
+  compactHeader: {
+    marginBottom: 4,
   },
   body: {
     ...rtlContent,

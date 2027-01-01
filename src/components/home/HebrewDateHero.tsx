@@ -1,11 +1,13 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useScreenLayout } from '@/hooks/useScreenLayout';
-import { LtrValueText, RtlBlock, RtlText } from '@/src/components/rtl';
+import { RtlBlock, RtlText } from '@/src/components/rtl';
 
 interface HebrewDateHeroProps {
   greeting: string;
+  /** Decorative glyph after the greeting (hidden from screen readers). */
+  greetingGlyph?: string;
   subtitle: string;
   hebrewDate: string;
   gregorianDate: string;
@@ -13,6 +15,7 @@ interface HebrewDateHeroProps {
 
 export function HebrewDateHero({
   greeting,
+  greetingGlyph,
   subtitle,
   hebrewDate,
   gregorianDate,
@@ -31,18 +34,26 @@ export function HebrewDateHero({
       ]}>
       <RtlText variant="heading" style={[styles.greeting, { color: theme.colors.textSecondary }]}>
         {greeting}
+        {greetingGlyph ? (
+          <Text accessibilityElementsHidden importantForAccessibility="no">
+            {` ${greetingGlyph}`}
+          </Text>
+        ) : null}
       </RtlText>
       <RtlText variant="heading" style={[styles.subtitle, { color: theme.colors.text }]}>
         {subtitle}
       </RtlText>
-      <RtlText variant="heading" style={[styles.hebrewDate, { color: theme.colors.text }]}>
+      <RtlText
+        variant="heading"
+        accessibilityRole="header"
+        style={[styles.hebrewDate, { color: theme.colors.text }]}>
         {hebrewDate}
       </RtlText>
-      <LtrValueText
-        align="end"
-        style={[styles.gregorianDate, { color: theme.colors.textSecondary }]}>
+      {/* Hebrew phrase ("1 בינואר 2027"): RTL base direction, otherwise the bidi algorithm
+          scrambles it to "בינואר 2027 1". LTR is only for pure times/emails/URLs/versions. */}
+      <RtlText style={[styles.gregorianDate, { color: theme.colors.textSecondary }]}>
         {gregorianDate}
-      </LtrValueText>
+      </RtlText>
     </RtlBlock>
   );
 }
@@ -54,11 +65,13 @@ const styles = StyleSheet.create({
   },
   greeting: {
     fontSize: 22,
+    lineHeight: 32,
     fontWeight: '600',
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 18,
+    lineHeight: 27,
     fontWeight: '600',
     marginBottom: 12,
   },
@@ -70,6 +83,7 @@ const styles = StyleSheet.create({
   },
   gregorianDate: {
     fontSize: 18,
+    lineHeight: 27,
     fontWeight: '500',
   },
 });

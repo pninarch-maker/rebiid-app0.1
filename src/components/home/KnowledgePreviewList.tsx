@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   showMoreText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   itemTitle: {
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   itemBody: {
-    fontSize: 12,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 22,
   },
 });

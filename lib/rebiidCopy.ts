@@ -6,30 +6,55 @@ export const REBIID = {
   taglineEn: 'Your Jewish Reminder Companion',
 } as const;
 
-export function getAddressTitle(gender: AddressGender = 'male'): string {
+/** Title used after the greeting. 'unspecified' (the default) uses no title at all. */
+export function getAddressTitle(gender: AddressGender = 'unspecified'): string {
   if (gender === 'female') {
     return 'רבנית';
   }
-  return 'רבי';
+  if (gender === 'male') {
+    return 'רבי';
+  }
+  return '';
 }
 
-export function getTimeOfDayGreeting(
+export type TimeOfDayGreetingParts = {
+  /** Plain Hebrew greeting, no emoji: 'בוקר טוב רבי'. */
+  text: string;
+  /** Decorative glyph (hide from screen readers). */
+  glyph: '☀️' | '🌙';
+};
+
+export function getTimeOfDayGreetingParts(
   date: Date = new Date(),
-  gender: AddressGender = 'male',
-): string {
+  gender: AddressGender = 'unspecified',
+): TimeOfDayGreetingParts {
   const hour = date.getHours();
   const title = getAddressTitle(gender);
+  const withTitle = (base: string) => (title ? `${base} ${title}` : base);
 
   if (hour >= 5 && hour < 12) {
-    return `בוקר טוב ${title} ☀️`;
+    return { text: withTitle('בוקר טוב'), glyph: '☀️' };
   }
   if (hour >= 12 && hour < 17) {
-    return `צהריים טובים ${title} ☀️`;
+    return { text: withTitle('צהריים טובים'), glyph: '☀️' };
   }
   if (hour >= 17 && hour < 21) {
-    return `ערב טוב ${title} ☀️`;
+    return { text: withTitle('ערב טוב'), glyph: '🌙' };
   }
-  return `לילה טוב ${title} 🌙`;
+  return { text: withTitle('לילה טוב'), glyph: '🌙' };
+}
+
+/** Greeting as plain text without any emoji (safe for screen readers). */
+export function getTimeOfDayGreeting(
+  date: Date = new Date(),
+  gender: AddressGender = 'unspecified',
+): string {
+  return getTimeOfDayGreetingParts(date, gender).text;
+}
+
+/** 'תופיע ב' + day, e.g. 'תופיע ביום חמישי'. */
+export function formatAppearanceSentence(day: string): string {
+  return `${HomeCopy.appearancePrefix}${day}`;
 }
 
 export const HomeCopy = {
@@ -41,7 +66,7 @@ export const HomeCopy = {
   historyFabAccessibilityLabel: 'מה קרה היום?',
   zmanimTitle: 'זמני היום',
   mainReminderTitle: 'התזכורת הקרובה',
-  appearancePrefix: 'יופיע ב:',
+  appearancePrefix: 'תופיע ב',
   quietMessage: 'היום שקט. אין תזכורת קרובה.',
   showMore: 'הצג עוד',
   emptyYahrzeits: 'אין הילולאות או יארצייטים ליום זה.',
@@ -137,14 +162,29 @@ export const ErrorCopy = {
 } as const;
 
 export const ButtonCopy = {
-  close: 'הבנתי',
+  close: 'סגירה',
   save: 'שמור לי',
-  cancel: 'לא עכשיו',
+  cancel: 'ביטול',
   add: 'להוסיף',
   addPersonalReminder: 'להוסיף תזכורת משלי',
   testNotification: 'שלח לי תזכורת ניסיון',
   reset: 'להחזיר לברירת מחדל',
-  closeForm: 'לא עכשיו',
+  closeForm: 'ביטול',
+  delete: 'מחיקה',
+} as const;
+
+export const FormCopy = {
+  titleLabel: 'כותרת',
+  titlePlaceholder: 'למשל: יום הולדת',
+  messageLabel: 'הודעה',
+  messagePlaceholder: 'מה להזכיר לך?',
+  timeLabel: 'שעה (HH:MM)',
+  timePlaceholder: '09:00',
+  timeInvalid: 'השעה לא תקינה. יש להזין שעה בין 00:00 ל־23:59, למשל 09:30.',
+  enableReminder: 'הפעלת תזכורת',
+  deleteReminder: 'מחק תזכורת',
+  deleteConfirmTitle: 'למחוק את התזכורת?',
+  deleteConfirmMessage: (title: string) => `התזכורת «${title}» תימחק ולא ניתן יהיה לשחזר אותה.`,
 } as const;
 
 export const ModalCopy = {
@@ -176,10 +216,12 @@ export const SettingsCopy = {
   cityTitle: 'העיר שלי',
   cityHelper: 'לפי העיר נחשב זמני היום, הדלקת נרות וצאת שבת.',
   citySelected: (city: string) => `נבחרה: ${city}`,
+  cityFieldHint: 'לחיצה כפולה לבחירת עיר אחרת',
   cityPickerTitle: 'בחר עיר',
   cityPickerSearchPlaceholder: 'חיפוש עיר...',
+  cityPickerSearchLabel: 'חיפוש עיר',
   cityPickerEmpty: 'לא נמצאו ערים',
-  cityPickerClose: 'סגור',
+  cityPickerClose: 'סגירה',
   addressTitle: 'איך לפנות אליך?',
   addressHelper: 'אופציונלי — משפיע על הברכה במסך הבית.',
   appearanceTitle: 'מראה',
@@ -240,4 +282,9 @@ export const CalendarCopy = {
   holidays: 'חגים',
   reminders: 'תזכורות',
   dayEmpty: EmptyCopy.calendarDay,
+  nextMonth: 'חודש הבא',
+  prevMonth: 'חודש קודם',
+  legendRoshChodesh: 'ראש חודש',
+  legendHoliday: 'חג או מועד',
+  legendReminder: 'תזכורת',
 } as const;

@@ -10,6 +10,8 @@ import {
   getVisualWeekdayHeadersLeftToRight,
   mapEngineWeekToVisualOrder,
 } from '../lib/calendarWeekLayout';
+import { formatAppearanceSentence, getTimeOfDayGreeting } from '../lib/rebiidCopy';
+import { normalizeTimeInput } from '../lib/timeInput';
 
 function assert(label: string, condition: boolean): void {
   if (!condition) {
@@ -105,9 +107,53 @@ assert(
 );
 
 assert(
-  'HebrewDateHero uses RtlText headings + LtrValueText align=end for Gregorian',
-  hero.includes('RtlText variant="heading"') && hero.includes('align="end"'),
+  'HebrewDateHero renders the Hebrew Gregorian phrase with RtlText (not LtrValueText)',
+  hero.includes('RtlText variant="heading"') &&
+    !hero.includes('LtrValueText') &&
+    /<RtlText style=\{\[styles\.gregorianDate[\s\S]*?\{gregorianDate\}/.test(hero),
 );
+
+// Bidi regression: "1 בינואר 2027" is a Hebrew phrase. Rendered with an LTR base direction the
+// algorithm scrambles it to "בינואר 2027 1". Only pure times/emails/URLs/versions may be LTR.
+const detailsModal = read('src/components/ReminderDetailsModal.tsx');
+assert(
+  'Gregorian date rows never use valueDirection="ltr"',
+  !/label=\{ModalCopy\.gregorianDate\}[\s\S]{0,120}valueDirection="ltr"/.test(detailsModal),
+);
+for (const sample of ['1 בינואר 2027', '9 בפברואר 2027', '28 במרץ 2027', '31 בדצמבר 2027']) {
+  assert(
+    `Gregorian sample "${sample}" is Hebrew text starting with a digit (needs RTL base)`,
+    /^\d{1,2} ב[\u0590-\u05FF]+ \d{4}$/.test(sample),
+  );
+}
+
+assert(
+  'BottomNavigation is a tablist with minHeight (no fixed height) and font scaling cap',
+  bottomNav.includes('accessibilityRole="tablist"') &&
+    bottomNav.includes('minHeight') &&
+    bottomNav.includes('maxFontSizeMultiplier={1.3}'),
+);
+
+// Greeting: 'unspecified' has no title; male/female keep theirs; no emoji in the plain text.
+const morning = new Date(2027, 0, 1, 9, 0);
+const night = new Date(2027, 0, 1, 23, 0);
+assert('unspecified greeting has no title', getTimeOfDayGreeting(morning, 'unspecified') === 'בוקר טוב');
+assert('male greeting keeps רבי', getTimeOfDayGreeting(morning, 'male') === 'בוקר טוב רבי');
+assert('female greeting keeps רבנית', getTimeOfDayGreeting(night, 'female') === 'לילה טוב רבנית');
+assert(
+  'greeting text contains no emoji',
+  !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(getTimeOfDayGreeting(night, 'male')),
+);
+assert(
+  'appearance sentence reads "תופיע ביום חמישי"',
+  formatAppearanceSentence('יום חמישי') === 'תופיע ביום חמישי',
+);
+
+assert('time input accepts 09:30', normalizeTimeInput('09:30') === '09:30');
+assert('time input pads 9:05', normalizeTimeInput('9:05') === '09:05');
+assert('time input rejects 24:00', normalizeTimeInput('24:00') === null);
+assert('time input rejects 12:60', normalizeTimeInput('12:60') === null);
+assert('time input rejects text', normalizeTimeInput('בוקר') === null);
 
 assert(
   'RtlText documents physical LTR ancestor requirement',

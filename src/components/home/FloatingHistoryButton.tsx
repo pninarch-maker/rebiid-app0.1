@@ -1,11 +1,13 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { createElevation } from '@/constants/tokens';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
 interface FloatingHistoryButtonProps {
   accessibilityLabel: string;
+  /** Visible text shown next to the icon. */
+  label: string;
   bottom: number;
   /** Physical left inset — keeps the FAB bottom-start for thumb reach across platforms. */
   left: number;
@@ -14,6 +16,7 @@ interface FloatingHistoryButtonProps {
 
 export function FloatingHistoryButton({
   accessibilityLabel,
+  label,
   bottom,
   left,
   onPress,
@@ -30,8 +33,7 @@ export function FloatingHistoryButton({
         {
           left,
           bottom,
-          width: theme.layout.floatingButtonSize,
-          height: theme.layout.floatingButtonSize,
+          minHeight: theme.layout.floatingButtonSize,
           borderRadius: theme.radius.pill,
           backgroundColor: theme.colors.floatingButton,
           ...(pressed ? { transform: [{ scale: theme.motion.pressScale }] } : {}),
@@ -41,11 +43,17 @@ export function FloatingHistoryButton({
       ]}>
       <MaterialCommunityIcons
         name="book-open-variant"
-        size={26}
+        size={24}
         color={theme.colors.floatingButtonIcon}
         accessibilityElementsHidden
         importantForAccessibility="no"
       />
+      <Text
+        maxFontSizeMultiplier={1.3}
+        numberOfLines={1}
+        style={[styles.label, { color: theme.colors.floatingButtonIcon }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -53,8 +61,16 @@ export function FloatingHistoryButton({
 const styles = StyleSheet.create({
   button: {
     position: 'absolute',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
     zIndex: 100,
+  },
+  label: {
+    fontSize: 15,
+    fontWeight: '700',
+    writingDirection: 'rtl',
   },
 });
