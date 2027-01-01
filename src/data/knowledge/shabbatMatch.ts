@@ -1,39 +1,17 @@
-import { HDate, getHolidaysOnDate, HebrewCalendar } from '@hebcal/core';
+import { HDate } from '@hebcal/core';
 
+import { getHolidayDescriptions, getShabbatForWeekendDay } from './hebcalDay';
 import {
   getShabbatDate,
   isFriday,
+  isShabbatMacharChodesh,
   isShabbatMevarchim,
   isShabbatRoshChodesh,
 } from './hebrewDate';
 import type { KnowledgeRecord } from './matchRecords';
 
-function getShabbatParasha(shabbat: HDate, israel = true): string | null {
-  const events = HebrewCalendar.calendar({
-    start: shabbat.greg(),
-    end: shabbat.greg(),
-    il: israel,
-    sedrot: true,
-  });
-
-  for (const event of events) {
-    const desc = event.getDesc?.() ?? '';
-    if (desc.startsWith('Parashat ')) {
-      return desc.replace('Parashat ', '').trim();
-    }
-  }
-
-  return null;
-}
-
-export function getShabbatHolidayDescriptions(shabbat: HDate, israel = true): string[] {
-  const holidays = getHolidaysOnDate(shabbat, israel) ?? [];
-  return holidays.flatMap((event) => {
-    const desc = typeof event.getDesc === 'function' ? event.getDesc() : String(event.desc ?? '');
-    const basename =
-      typeof event.basename === 'function' ? event.basename() : String(event.basename ?? '');
-    return [desc, basename].filter(Boolean);
-  });
+export function getShabbatHolidayDescriptions(shabbat: HDate): string[] {
+  return getHolidayDescriptions(shabbat);
 }
 
 export function isShabbatMinhagRecord(record: KnowledgeRecord): boolean {
@@ -50,97 +28,77 @@ export function isShabbatMinhagRecord(record: KnowledgeRecord): boolean {
   );
 }
 
+/** Special Shabbatot identified by the English label hebcal puts on the Shabbat itself. */
+const HEBCAL_SPECIAL_SHABBAT_LABELS: Record<string, string> = {
+  'שבת שובה': 'Shabbat Shuva',
+  'שבת שקלים': 'Shabbat Shekalim',
+  'שבת זכור': 'Shabbat Zachor',
+  'שבת פרה': 'Shabbat Parah',
+  'שבת החודש': 'Shabbat HaChodesh',
+  'שבת הגדול': 'Shabbat HaGadol',
+  'שבת חזון': 'Shabbat Chazon',
+  'שבת נחמו': 'Shabbat Nachamu',
+  'שבת שירה': 'Shabbat Shirah',
+};
+
+function hasSpecialLabel(shabbat: HDate, label: string): boolean {
+  return getHolidayDescriptions(shabbat).some((desc) => desc.startsWith(label));
+}
+
+/** First Shabbat after 21 Nisan (Israel: last day of Pesach). */
+function isFirstShabbatAfterPesach(shabbat: HDate): boolean {
+  const lastDay = new HDate(21, 'Nisan', shabbat.getFullYear());
+  const daysAfter = shabbat.abs() - lastDay.abs();
+  return daysAfter >= 1 && daysAfter <= 7;
+}
+
+/**
+ * Predicate over a Shabbat (HDate) for records that describe a special Shabbat,
+ * or null when the record is not one of those. Matching is by record name, then by rule.
+ */
+export function getShabbatPredicate(record: KnowledgeRecord): ((shabbat: HDate) => boolean) | null {
+  const name = record['שם קצר']?.trim() ?? '';
+  const rule = record['תאריך / כלל']?.trim() ?? '';
+
+  if (name === 'שבת מברכים') {
+    return isShabbatMevarchim;
+  }
+  if (name === 'שבת ראש חודש') {
+    return isShabbatRoshChodesh;
+  }
+  if (name === 'מחר חודש') {
+    return isShabbatMacharChodesh;
+  }
+  if (name === 'חלת מפתח') {
+    return isFirstShabbatAfterPesach;
+  }
+
+  const label = HEBCAL_SPECIAL_SHABBAT_LABELS[name] ?? (rule === 'שבת שירה' ? 'Shabbat Shirah' : null);
+  if (label) {
+    return (shabbat) => hasSpecialLabel(shabbat, label);
+  }
+
+  return null;
+}
+
+/** Special Shabbat records show on the Friday before and on the Shabbat itself. */
+export function matchesShabbatRecordOnDate(
+  predicate: (shabbat: HDate) => boolean,
+  hdate: HDate,
+): boolean {
+  const shabbat = getShabbatForWeekendDay(hdate);
+  return shabbat !== null && predicate(shabbat);
+}
+
 export function matchesShabbatMinhagRecord(record: KnowledgeRecord, friday: Date): boolean {
   if (!isFriday(friday)) {
     return false;
   }
 
-  const rule = record['תאריך / כלל']?.trim() ?? '';
-  if (rule.includes('מוצאי שבת')) {
+  const predicate = getShabbatPredicate(record);
+  if (!predicate) {
     return false;
   }
 
-  const shabbatDate = getShabbatDate(friday);
-  const shabbat = new HDate(shabbatDate);
-  const descriptions = getShabbatHolidayDescriptions(shabbat);
-  const parasha = getShabbatParasha(shabbat);
-  const name = record['שם קצר']?.trim() ?? '';
-
-  if (name === 'שבת מברכים' || rule.includes('שבת שלפני ראש חודש')) {
-    return isShabbatMevarchim(shabbat);
-  }
-
-  if (name === 'שבת ראש חודש' || rule === 'שבת ראש חודש') {
-    return isShabbatRoshChodesh(shabbat);
-  }
-
-  if (name === 'מחר חודש' || rule === 'שבת ערב ראש חודש') {
-    return new HDate(shabbat).add(1).getDate() === 1;
-  }
-
-  const namedMatches: Record<string, string[]> = {
-    'שבת שובה': ['Shabbat Shuva', 'Shabbat Shuvah'],
-    'שבת שקלים': ['Shabbat Shekalim'],
-    'שבת זכור': ['Shabbat Zachor'],
-    'שבת פרה': ['Shabbat Parah'],
-    'שבת החודש': ['Shabbat HaChodesh', 'Shabbat Hachodesh'],
-    'שבת הגדול': ['Shabbat HaGadol', 'Shabbat Hagadol'],
-    'שבת חזון': ['Shabbat Chazon'],
-    'שבת נחמו': ['Shabbat Nachamu'],
-  };
-
-  const expected = namedMatches[name];
-  if (expected) {
-    return expected.some((label) => descriptions.some((desc) => desc.includes(label)));
-  }
-
-  if (name === 'שבת שירה' || rule.includes('שבת פרשת בשלח') || rule.includes('שבת שירה')) {
-    return parasha === 'Beshalach';
-  }
-
-  if (name === 'שובבי״ם' || rule.includes('משבת פרשת שמות')) {
-    return parasha === 'Shemot' || parasha === 'Bo' || parasha === 'Beshalach';
-  }
-
-  if (rule.includes('שבת שלפני פורים') || name === 'שבת זכור') {
-    return descriptions.some((desc) => desc.includes('Zachor'));
-  }
-
-  if (rule.includes('שבת שלפני ט׳ באב') || name === 'שבת חזון') {
-    return descriptions.some((desc) => desc.includes('Chazon'));
-  }
-
-  if (rule.includes('שבת שלאחר ט׳ באב') || name === 'שבת נחמו') {
-    return descriptions.some((desc) => desc.includes('Nachamu'));
-  }
-
-  if (rule.includes('שבת שלפני פסח') || name === 'שבת הגדול') {
-    return descriptions.some((desc) => desc.includes('Gadol'));
-  }
-
-  if (rule.includes('שבת שלאחר פסח')) {
-    return parasha === 'Achrei Mot' || parasha === 'Acharei Mot';
-  }
-
-  if (rule.includes('שבת שלפני ראש חודש ניסן') || name === 'שבת החודש') {
-    return descriptions.some((desc) => desc.includes('HaChodesh') || desc.includes('Hachodesh'));
-  }
-
-  if (rule.includes('שבת שלפני או בראש חודש אדר') || name === 'שבת שקלים') {
-    return descriptions.some((desc) => desc.includes('Shekalim'));
-  }
-
-  if (rule.includes('שבת שלאחר פורים') || name === 'שבת פרה') {
-    return descriptions.some((desc) => desc.includes('Parah'));
-  }
-
-  if (rule.includes('שבת שבין ראש השנה ליום הכיפורים') || name === 'שבת שובה') {
-    return descriptions.some((desc) => desc.includes('Shuva') || desc.includes('Shuvah'));
-  }
-
-  if (rule.includes('פורים החל סמוך לשבת')) {
-    return shabbat.getMonthName() === 'Adar' && shabbat.getDate() >= 10 && shabbat.getDate() <= 16;
-  }
-
-  return false;
+  return predicate(new HDate(getShabbatDate(friday)));
 }

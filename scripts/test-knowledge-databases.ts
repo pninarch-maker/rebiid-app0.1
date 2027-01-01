@@ -2,7 +2,7 @@
  * Knowledge database matching checks.
  * Run: npm run test:knowledge
  */
-import { HDate } from '@hebcal/core';
+import { HDate, HebrewCalendar } from '@hebcal/core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,13 +19,18 @@ import {
   YAHRZEIT_ROWS,
   yahrzeitsDatabase,
 } from '../src/data/knowledge/loadDatabase';
+import { isRoshChodeshDay } from '../src/data/knowledge/hebcalDay';
 import { dedupeMinhagRecords, minhagRecordKey } from '../src/data/knowledge/minhagExactMatch';
 import {
   hebrewMonthLabelToEnglish,
   matchesHebrewMonthDay,
   parseHebrewNumeral,
 } from '../src/data/knowledge/hebrewDate';
-import { matchesJewishHistoryRecord, matchesYahrzeitRecord } from '../src/data/knowledge/matchRecords';
+import {
+  matchesJewishHistoryRecord,
+  matchesMinhagRecord,
+  matchesYahrzeitRecord,
+} from '../src/data/knowledge/matchRecords';
 import { hasJewishHistoryForDate } from '../src/data/knowledge/types';
 import { toGregorianDateOnly } from '../src/engine/zmanim/formatTime';
 
@@ -351,5 +356,164 @@ assertTrue(
     tamuz23HDate,
   ),
 );
+
+// ---------------------------------------------------------------------------
+// Regression: special Shabbatot, periods and one-off prayer changes (owner bug report 2027-01-01)
+// ---------------------------------------------------------------------------
+
+function noon(year: number, monthIndex: number, day: number): Date {
+  return new Date(year, monthIndex, day, 12, 0, 0, 0);
+}
+
+function minhagNamesOn(date: Date): string[] {
+  return getMinhagimSegulotForDate(date).map((item) => item['שם קצר']);
+}
+
+function hebrewYearDates(year: number): HDate[] {
+  const start = new HDate(1, 'Tishrei', year).abs();
+  const end = new HDate(1, 'Tishrei', year + 1).abs();
+  const dates: HDate[] = [];
+  for (let abs = start; abs < end; abs += 1) {
+    dates.push(new HDate(abs));
+  }
+  return dates;
+}
+
+function daysShown(record: (typeof MINHAG_ROWS)[number], year: number): HDate[] {
+  return hebrewYearDates(year).filter((hd) => {
+    const greg = hd.greg();
+    greg.setHours(12, 0, 0, 0);
+    return matchesMinhagRecord(record, greg, hd);
+  });
+}
+
+function rowsNamed(name: string): (typeof MINHAG_ROWS)[number][] {
+  return MINHAG_ROWS.filter((row) => row['שם קצר'] === name);
+}
+
+const newYearsEve2027Names = minhagNamesOn(noon(2027, 0, 1));
+assertTrue(
+  '2027-01-01 (22 Tevet 5787) shows exactly Shabbat Mevarchim + Shovavim',
+  newYearsEve2027Names.length === 2 &&
+    newYearsEve2027Names.includes('שבת מברכים') &&
+    newYearsEve2027Names.includes('שובבי״ם'),
+);
+
+// Shabbat HaChodesh: only the Friday/Shabbat of the week before 1 Nisan (hebcal is the oracle).
+const hachodeshShabbatot = HebrewCalendar.calendar({
+  start: new Date(2026, 8, 1),
+  end: new Date(2027, 8, 1),
+  il: true,
+})
+  .filter((event) => event.getDesc() === 'Shabbat HaChodesh')
+  .map((event) => event.getDate().greg());
+assertCount('hebcal finds one Shabbat HaChodesh in 5787', hachodeshShabbatot.length, 1);
+const hachodeshShabbat = noon(
+  hachodeshShabbatot[0].getFullYear(),
+  hachodeshShabbatot[0].getMonth(),
+  hachodeshShabbatot[0].getDate(),
+);
+const hachodeshFriday = new Date(hachodeshShabbat);
+hachodeshFriday.setDate(hachodeshFriday.getDate() - 1);
+assertTrue('Shabbat HaChodesh shown on Friday before', minhagNamesOn(hachodeshFriday).includes('שבת החודש'));
+assertTrue('Shabbat HaChodesh shown on Shabbat', minhagNamesOn(hachodeshShabbat).includes('שבת החודש'));
+assertTrue('Shabbat HaChodesh NOT shown on 2027-01-01', !minhagNamesOn(noon(2027, 0, 1)).includes('שבת החודש'));
+assertTrue('Shabbat HaChodesh NOT shown on 2027-02-05', !minhagNamesOn(noon(2027, 1, 5)).includes('שבת החודש'));
+for (const year of [5786, 5787, 5788, 5789, 5790, 5791, 5792]) {
+  const shown = daysShown(rowsNamed('שבת החודש')[0], year);
+  assertCount(`Shabbat HaChodesh shown on exactly 2 days in ${year}`, shown.length, 2);
+  const nisan1 = new HDate(1, 'Nisan', year).abs();
+  assertTrue(
+    `Shabbat HaChodesh ${year} is the Shabbat on/before 1 Nisan`,
+    shown[1].getDay() === 6 && shown[1].abs() <= nisan1 && shown[1].abs() > nisan1 - 7,
+  );
+}
+
+// Mashiv HaRuach: only on 22 Tishrei (Shmini Atzeret in Israel), never the whole season.
+const mashiv = rowsNamed('משיב הרוח ומוריד הגשם')[0];
+for (const year of [5786, 5787, 5788, 5789, 5790, 5791, 5792]) {
+  const shown = daysShown(mashiv, year);
+  assertTrue(
+    `Mashiv HaRuach ${year} only on 22 Tishrei`,
+    shown.length === 1 && shown[0].getMonthName() === 'Tishrei' && shown[0].getDate() === 22,
+  );
+}
+assertTrue('Mashiv HaRuach NOT shown on 2027-01-01', !minhagNamesOn(noon(2027, 0, 1)).includes('משיב הרוח ומוריד הגשם'));
+
+// Shabbat Mevarchim: the Shabbat (Friday + Shabbat) before the first day of Rosh Chodesh, never before Tishrei.
+const mevarchim = rowsNamed('שבת מברכים')[0];
+for (const year of [5786, 5787, 5788, 5789, 5790, 5791, 5792]) {
+  const shown = daysShown(mevarchim, year);
+  const expected = new Set<number>();
+  const yearStart = new HDate(1, 'Tishrei', year).abs();
+  const yearEnd = new HDate(1, 'Tishrei', year + 1).abs();
+  for (let abs = yearStart; abs < yearEnd + 35; abs += 1) {
+    const day = new HDate(abs);
+    if (day.getDate() !== 1 || day.getMonthName() === 'Tishrei') {
+      continue;
+    }
+    const rcFirstDay = new HDate(abs - 1).getDate() === 30 ? abs - 1 : abs;
+    let saturday = rcFirstDay - 1;
+    while (new HDate(saturday).getDay() !== 6) {
+      saturday -= 1;
+    }
+    if (saturday >= yearStart && saturday < yearEnd) {
+      expected.add(saturday - 1);
+      expected.add(saturday);
+    }
+  }
+  assertTrue(
+    `Shabbat Mevarchim ${year} matches first-day-of-Rosh-Chodesh rule`,
+    shown.length === expected.size && shown.every((day) => expected.has(day.abs())),
+  );
+  assertTrue(
+    `Shabbat Mevarchim ${year} never in Elul (no mevarchim for Tishrei)`,
+    shown.every((day) => day.getMonthName() !== 'Elul'),
+  );
+  assertTrue(
+    `Shabbat Mevarchim ${year} never on Rosh Chodesh Shabbat itself`,
+    shown.every((day) => day.getDay() !== 6 || !isRoshChodeshDay(day)),
+  );
+}
+
+// Every minhag record shows on a sane number of days, and none silently never shows.
+const MAX_DAYS_PER_YEAR = 60;
+const MAY_BE_EMPTY_IN_A_YEAR = new Set(['פורים משולש', 'פורים קטן']);
+for (const year of [5787, 5788]) {
+  for (const row of MINHAG_ROWS) {
+    const name = row['שם קצר'];
+    const count = daysShown(row, year).length;
+    if (count > MAX_DAYS_PER_YEAR) {
+      throw new Error(`${name} (${row['תאריך / כלל']}) shows on ${count} days in ${year}`);
+    }
+    if (count === 0 && !MAY_BE_EMPTY_IN_A_YEAR.has(name)) {
+      throw new Error(`${name} (${row['תאריך / כלל']}) never shows in ${year}`);
+    }
+  }
+}
+console.log('✓ Every minhag record shows on 1-60 days per year (except Purim Katan/Meshulash rules)');
+
+for (const year of [5786, 5787, 5788, 5789, 5790, 5791, 5792]) {
+  assertCount(`Chanukah customs ${year} span 8 days`, daysShown(rowsNamed('על הניסים')[0], year).length, 8);
+  assertCount(`Chanukah candle lighting ${year} spans 8 evenings`, daysShown(rowsNamed('הדלקת נרות חנוכה')[0], year).length, 8);
+  assertCount(`Selichot (Ashkenaz) ${year} once`, daysShown(rowsNamed('סליחות אשכנז')[0], year).length, 1);
+  assertTrue(
+    `Fast days ${year} never fall on Shabbat`,
+    ['צום גדליה', 'תענית אסתר', 'צום י״ז בתמוז', 'תענית בכורות'].every((name) => {
+      const shown = daysShown(rowsNamed(name)[0], year);
+      return shown.length === 1 && shown[0].getDay() !== 6;
+    }),
+  );
+  assertCount(`Purim Katan ${year} matches leap-year rule`, daysShown(rowsNamed('פורים קטן')[0], year).length, HDate.isLeapYear(year) ? 2 : 0);
+}
+
+const shovavimDays = daysShown(rowsNamed('שובבי״ם')[0], 5787);
+assertTrue(
+  'Shovavim 5787 runs from Friday before Shabbat Shemot to Shabbat Mishpatim',
+  shovavimDays.length === 37 &&
+    shovavimDays[0].getDay() === 5 &&
+    shovavimDays[shovavimDays.length - 1].getDay() === 6,
+);
+
 
 console.log('All knowledge checks passed.');
