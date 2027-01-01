@@ -79,7 +79,7 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const zmanimSettingsKey = useZmanimSettingsKey();
   const today = useMemo(() => JewishEngine.getToday(), [zmanimSettingsKey]);
-  const upcoming = useMemo(() => JewishEngine.getUpcomingReminders(30), [zmanimSettingsKey]);
+  const upcoming = useMemo(() => JewishEngine.getUpcomingReminders(7), [zmanimSettingsKey]);
   const [homeSettings, setHomeSettings] = useState<AppSettings>(currentAppSettings);
   const mainReminder = useMemo(() => {
     for (const reminder of upcoming) {

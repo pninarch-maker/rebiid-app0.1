@@ -232,7 +232,7 @@ export const SettingsCopy = {
 
 export const RemindersScreenCopy = {
   title: 'תזכורות קרובות',
-  subtitle: '30 הימים הקרובים — REBIID שומר עליך מעודכן',
+  subtitle: '7 הימים הקרובים — REBIID שומר עליך מעודכן',
 } as const;
 
 export const CalendarCopy = {

@@ -17,7 +17,7 @@ import { JewishEngine } from '@/src/engine/JewishEngine';
 import { groupUpcomingRemindersByDay } from '@/src/engine/reminders/getUpcomingReminders';
 import type { UpcomingReminder } from '@/src/engine/types';
 
-const DAYS_AHEAD = 30;
+const DAYS_AHEAD = 7;
 
 export default function RemindersScreen() {
   const { horizontalPadding } = useScreenLayout();
